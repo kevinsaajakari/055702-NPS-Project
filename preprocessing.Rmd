@@ -3,9 +3,7 @@ title: "preprocessing"
 output: html_document
 ---
 
-# Loading
-
-Loading useful packages
+### Loading packages
 
 ```{r}
 library(tidyverse)
@@ -13,17 +11,40 @@ library(ggplot2)
 library(compositions)
 ```
 
+### File reading and writing
+
+Paths specification
+
+```{r}
+path_source = "source_data"
+path_processed = "processed_data"
+```
+
+File reading and writing function
+
+```{r}
+load_csv <- function(file_name, sep = ";") read.csv(paste(path_source, file_name, sep = "/"), sep = sep)
+
+save_csv <- function(data, file_name) write.csv(data, paste(path_processed, file_name, sep = "/"), row.names = FALSE)
+
+save_object <- function(data, file_name) save(data, file = paste(path_processed, file_name, sep = "/"))
+```
+
+# Curve Profiles
+
+## Loading
+
 Loading raw data
 
 ```{r}
-raw_data <- read.csv("validations-reseau-ferre-profils-horaires-par-jour-type-2eme-trimestre.csv", sep = ";")
-colnames(raw_data)
+raw_dist_data <- load_csv("validations-reseau-ferre-profils-horaires-par-jour-type-2eme-trimestre.csv")
+colnames(raw_dist_data)
 ```
 
-# Recovering altered data
+## Recovering altered data
 
 ```{r}
-raw_data <- raw_data %>% mutate(
+raw_dist_data <- raw_dist_data %>% mutate(
   ID_ZDC = if_else((
     CODE_STIF_ARRET == "ND" & 
       CAT_JOUR == "SAVS" & 
@@ -60,12 +81,12 @@ raw_data <- raw_data %>% mutate(
 )
 ```
 
-# Column selection and translation
+## Column selection and translation
 
 Selecting appropriate columns and translating them
 
 ```{r}
-data <- raw_data %>% mutate(
+dist_data <- raw_dist_data %>% mutate(
   station_id = paste(
     CODE_STIF_TRNS, 
     CODE_STIF_RES, 
@@ -86,9 +107,9 @@ data <- raw_data %>% mutate(
   percentage_entering = Pourcentage_validations
 )
 
-head(data)
+head(dist_data)
 
-unique(data %>% pull(time_slot))
+unique(dist_data %>% pull(time_slot))
 ```
 
 Transforming time slots into start time points
@@ -121,7 +142,7 @@ ts_to_stp <- c(
   "23H-0H"= 23
 )
 
-data <- data %>% mutate(
+dist_data <- dist_data %>% mutate(
   time_slot = ts_to_stp[time_slot]
 )
 ```
@@ -147,95 +168,101 @@ translate_day_cat <- c(
   "DIJFP" = "SUPH"
 )
 
-data <- data %>% mutate(
+dist_data <- dist_data %>% mutate(
   day_cat = translate_day_cat[day_cat]
 )
 ```
 
-# Removing wrong data
+## Removing wrong data
 
-## Removing non-defined data
+### Removing non-defined data
 
 Removing unknown stations
 
 ```{r}
-data <- data %>% filter(station_name != "Inconnu")
+dist_data <- dist_data %>% filter_out(station_name == "Inconnu")
 ```
 
 Checking `connection_id`
 
 ```{r}
-any(is.na(data$connection_id))
+any(is.na(dist_data$connection_id))
 ```
 
 There are non-defined connections, let's inspect them
 
 ```{r}
-data %>% filter(is.na(connection_id))
+dist_data %>% filter(is.na(connection_id))
 ```
 
-It is normal since there are no connection zone in the Orly Airport, we will handle it later.
+It is normal since there are no connection zone in the Orly Airport, we will handle it by creating a virtual connection zone with id 0.
+
+```{r}
+dist_data <- dist_data %>% mutate(
+  connection_id = if_else(is.na(connection_id), 0, connection_id)
+)
+```
 
 Checking that there is only one `station_name` per `station_id`
 
 ```{r}
-data %>% select(station_id, station_name) %>% group_by(station_id) %>% distinct(station_name) %>% count() %>% filter(n != 1)
+dist_data %>% select(station_id, station_name) %>% group_by(station_id) %>% distinct(station_name) %>% count() %>% filter(n != 1)
 ```
 
 Checking `day_cat`
 
 ```{r}
-unique(data$day_cat)
+unique(dist_data$day_cat)
 ```
 
 Checking `time_slot`
 
 ```{r}
-data %>% filter(is.na(time_slot))
+dist_data %>% filter(is.na(time_slot))
 ```
 
 The corresponding percentage is null, they do not carry information so we discard them
 
 ```{r}
-data <- data %>% filter(!is.na(time_slot))
+dist_data <- dist_data %>% filter(!is.na(time_slot))
 ```
 
 Inspecting `percentage_entering`
 
 ```{r}
-data %>% filter(is.na(percentage_entering) | percentage_entering < 0 & percentage_entering > 100)
+dist_data %>% filter(is.na(percentage_entering) | percentage_entering < 0 & percentage_entering > 100)
 ```
 
 Checking that all day types exists for each station
 
 ```{r}
-data %>% select(station_id, day_cat) %>% distinct() %>% group_by(station_id) %>% count() %>% ggplot(data = ., aes(n)) + geom_bar()
+dist_data %>% select(station_id, day_cat) %>% distinct() %>% group_by(station_id) %>% count() %>% ggplot(data = ., aes(n)) + geom_bar()
 ```
 
-## Removing inconsistent data
+### Removing inconsistent data
 
 Checking that all distributions sum up to 100%
 
 ```{r}
-data %>% group_by(station_id, day_cat) %>% summarise(tot = sum(percentage_entering)) %>% ggplot(data = ., aes(tot)) + geom_bar()
+dist_data %>% group_by(station_id, day_cat) %>% summarise(tot = sum(percentage_entering)) %>% ggplot(data = ., aes(tot)) + geom_bar()
 ```
 
 There is some inconsistency (probably associated to number rounding), we will correct it later. Checking if all points exists
 
 ```{r}
-data %>% group_by(station_id, day_cat) %>% count() %>% ggplot(data = ., aes(n)) + geom_bar()
+dist_data %>% group_by(station_id, day_cat) %>% count() %>% ggplot(data = ., aes(n)) + geom_bar()
 ```
 
 Checking which time point is mostly missing
 
 ```{r}
-ggplot(data, aes(time_slot)) + geom_bar()
+ggplot(dist_data, aes(time_slot)) + geom_bar()
 ```
 
 Given that every distributions sums up to approximately 100%, we can add missing points by giving them a zero value.
 
 ```{r}
-data <- data %>% complete(
+dist_data <- dist_data %>% complete(
   time_slot, 
   day_cat, 
   nesting(station_id, 
@@ -249,27 +276,27 @@ data <- data %>% complete(
 Checking zero values
 
 ```{r}
-data %>% filter(percentage_entering == 0) %>% ggplot(data = ., aes(day_cat)) + geom_bar()
+dist_data %>% filter(percentage_entering == 0) %>% ggplot(data = ., aes(day_cat)) + geom_bar()
 ```
 
 ```{r}
-data %>% group_by(time_slot) %>% summarize(zero_freq = mean(percentage_entering  == 0)) %>% plot()
+dist_data %>% group_by(time_slot) %>% summarize(zero_freq = mean(percentage_entering  == 0)) %>% plot()
 ```
 
 There is no clear cut-off, we transform all zero values in near-zero values
 
 ```{r}
-data <- data %>% mutate(percentage_entering = ifelse(percentage_entering == 0, 0.01, percentage_entering))
+dist_data <- dist_data %>% mutate(percentage_entering = ifelse(percentage_entering == 0, 0.01, percentage_entering))
 ```
 
 We check normalization
 
 ```{r}
-data %>% group_by(station_id, day_cat) %>% summarise(tot = sum(percentage_entering)) %>% ggplot(data = ., aes(tot)) + geom_bar()
+dist_data %>% group_by(station_id, day_cat) %>% summarise(tot = sum(percentage_entering)) %>% ggplot(data = ., aes(tot)) + geom_bar()
 ```
 
 ```{r}
-data %>% group_by(station_id, day_cat) %>% summarise(error = (sum(percentage_entering)-100)/0.01)
+dist_data %>% group_by(station_id, day_cat) %>% summarise(error = (sum(percentage_entering)-100)/0.01)
 ```
 
 ```{r}
@@ -277,18 +304,18 @@ normalise <- function(vec){
   error <- round((sum(vec) - 100) * 100)
   nb_changes <- abs(error)
   sgn <- sign(error)
-  return(vec - sgn * 0.01 * rmultinom(1, nb_changes, prob = vec * (100 - vec)))
+  return(vec - sgn * 0.01 * drop(rmultinom(1, nb_changes, prob = vec * (100 - vec))))
 }
 
-data <- data %>% group_by(station_id, day_cat) %>% mutate(percentage_entering = normalise(percentage_entering)) %>% ungroup()
+dist_data <- dist_data %>% group_by(station_id, day_cat) %>% mutate(percentage_entering = normalise(percentage_entering)) %>% ungroup()
 ```
 
-# Creating useful data containers
+## Creating useful data containers
 
 3D array with rows as stations, columns as day types and cells (or depth) as the hourly distribution
 
 ```{r}
-array_3d <- data %>% select(
+array_3d <- dist_data %>% select(
   station_id, 
   day_cat, 
   time_slot,
@@ -312,20 +339,225 @@ array_3d_clr <- aperm(apply(array_3d, c(1, 2), clr), c(2, 3, 1))
 Tibble with station information
 
 ```{r}
-stations <- data %>% select(
+stations <- dist_data %>% select(
   station_id, 
   connection_id, 
   station_name
 ) %>% distinct()
 ```
 
+# Curve Magnitude (total daily counts)
+
+## Loading
+
+Loading counts data
+
+```{r}
+raw_count_data <- load_csv("validations-reseau-ferre-nombre-validations-par-jour-2eme-trimestre.csv")
+colnames(raw_count_data)
+```
+
+## Column selection and translation
+
+```{r}
+count_data <- raw_count_data %>% group_by(
+  across(c(
+    -NB_VALD, 
+    -CATEGORIE_TITRE
+  ))) %>% summarise(
+    validation_number = sum(NB_VALD)
+  ) %>% ungroup() %>% mutate(
+  station_id = paste(
+    CODE_STIF_TRNS, 
+    CODE_STIF_RES, 
+    CODE_STIF_ARRET, 
+    sep = "_")
+) %>% select(
+  JOUR,
+  station_id,
+  ID_ZDC,
+  LIBELLE_ARRET,
+  validation_number
+) %>% rename(
+  day = JOUR,
+  connection_id = ID_ZDC,
+  station_name = LIBELLE_ARRET
+)
+
+head(count_data)
+```
+
+## Removing wrong data
+
+### Remove unknown stations
+
+```{r}
+count_data <- count_data %>% filter_out(station_name == "Inconnu")
+```
+
+### Checking NA connections
+
+```{r}
+count_data %>% filter(is.na(connection_id)) 
+```
+
+It is the Orly airport again, we give it `connection_id = 0`.
+
+```{r}
+count_data <- count_data %>% mutate(
+  connection_id = if_else(is.na(connection_id), 0, connection_id)
+)
+```
+
+## Adding Day Category
+
+### Loading additional data
+
+#### School holidays dataset
+
+Filtering by the school vacation zone of the region (Zone C for Île de France). The starting day is the first day of the school holiday period. The ending day is the first day out of the school holiday period.
+
+```{r}
+first_day <- count_data %>% pull(day) %>% min()
+last_day <- count_data %>% pull(day) %>% max()
+
+school_holidays_df <- load_csv("fr-en-calendrier-scolaire.csv") %>% 
+  filter(Zones == "Zone C" & Population != "Enseignants") %>%
+  select(
+    Date.de.début,
+    Date.de.fin,
+    Description
+  ) %>% 
+  unique() %>%
+  rename(
+    starting_day = Date.de.début,
+    ending_day = Date.de.fin
+  ) %>%
+  mutate(
+    starting_day = substr(starting_day, 1, 10),
+    ending_day = substr(ending_day, 1, 10)
+  ) %>%
+  filter_out(ending_day <= first_day | starting_day > last_day)
+
+school_holidays_df
+
+is_in_school_holidays <- function(days) sapply(days, function(day) any(school_holidays_df$starting_day <= day & day < school_holidays_df$ending_day))
+```
+
+#### Bank holidays dataset
+
+```{r}
+public_holiday_df <- load_csv("jours_feries_metropole.csv", sep = ",") %>%
+  select(
+    date,
+    nom_jour_ferie
+  ) %>%
+  filter(date >= first_day & date <= last_day)
+
+public_holiday_df
+```
+
+### Computing column
+
+```{r}
+day_categories_df <- count_data %>% 
+  select(day) %>% 
+  unique() %>%
+  mutate(
+    day_cat = case_when(
+      wday(day) == 1 | day %in% public_holiday_df$date ~ "SUPH",
+      wday(day) == 7 & is_in_school_holidays(day) ~ "SASH",
+      wday(day) == 7 ~ "SA",
+      is_in_school_holidays(day) ~ "WDSH",
+      TRUE ~ "WD"
+    )
+  )
+  
+
+count_data <- count_data %>% left_join(day_categories_df)
+```
+
+Checking that each row has an attributed day category
+
+```{r}
+count_data %>% pull(day_cat) %>% is.na() %>% any()
+```
+
+How many days for each day category?
+
+```{r}
+day_categories_df %>% count(day_cat)
+```
+
+## Computing Mean
+
+```{r}
+count_data <- count_data %>%
+  group_by(across(c(
+    -day, 
+    -validation_number
+  ))) %>%
+  summarise(mean_daily_entries = mean(validation_number)) %>%
+  ungroup()
+```
+
+# Data merging
+
+## Checking Compatibility
+
+```{r}
+stations_from_count <- count_data %>% 
+  select(!c(day_cat, mean_daily_entries)) %>% 
+  unique()
+
+anti_join(stations, stations_from_count)
+```
+
+All stations from `dist_data` exists in `count_data`.
+
+```{r}
+anti_join(stations, stations_from_dist)
+```
+
+Both sources agree
+
+## Joining
+
+```{r}
+full_data <- full_join(
+  dist_data, 
+  count_data
+) %>%
+  mutate(
+    nb_entering = percentage_entering * mean_daily_entries / 100
+  )
+```
+
+## Creating 3D matrix
+
+```{r}
+array_3d <- full_data %>% select(
+  station_id, 
+  day_cat, 
+  time_slot,
+  nb_entering
+) %>% pivot_wider(
+  names_from = day_cat, 
+  values_from = nb_entering
+) %>% {split(.[setdiff(names(.), "time_slot")], .$time_slot)} %>% 
+  map(~ .x %>% 
+        column_to_rownames('station_id') %>% 
+        as.matrix) %>% 
+  simplify2array
+```
+
 # Saving cleaned data for next steps
 
 ```{r}
-write.csv(data, "cleaned_data.csv", row.names = FALSE)
-write.csv(stations, "stations.csv", row.names = FALSE)
-save(array_3d, file = "array_3d.rda")
-save(array_3d_clr, file = "array_3d_clr.rda")
+save_csv(full_data, "cleaned_data.csv")
+save_csv(stations, "stations.csv")
+save_object(array_3d, "array_3d.rda")
+save_object(array_3d_clr, "array_3d_clr.rda")
 ```
 
 To load data contained in `.rda` files, use for example `load("array_3d.rda")`. It will load `array_3d` in the environment.

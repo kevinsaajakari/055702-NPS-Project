@@ -10,7 +10,7 @@ The Paris Region (Île-de-France) has the most extensive public transportation n
 
 Before boarding in, rail transport means (tram-train, light metro, metro, commuter rail and train) require travellers to enter a station, validate their ticket and wait on a platform. In a mass transit context, knowledge on transportation patterns can help mobility service providers improve service quality and security. More precisely, knowing how many commuters enter a station at a given time of the day can help efficiently allocating resources for monitoring and regulating within-station traffic, such as coordinating agents able to anticipate peaks of arrivals. It is nonetheless important to compare the rate of arrivals of passengers at a station with its capacity. If the platform is congested, it becomes hard for travellers to exit the station which worsens the situation even more. It results in an increase of the usual overcrowding hazard on top of which we can add risks of falling on the track.
 
-### Data 
+### Data
 
 Our data is the average hourly distribution of entry validations over different day types and for each station of the IDMF rail network, averaged over the second semester of 2026. [2] We were able to retrieve 763 stations. The day categories are:
 
