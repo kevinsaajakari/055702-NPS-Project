@@ -1,0 +1,926 @@
+---
+title: "covariates_computation"
+output: html_document
+---
+
+# Introduction
+
+This script is used to compute covariates of each connection. We are interested into knowing
+
+- How many people live around the station? Do they work? Do they study?
+
+- How many people work around the station?
+
+- How many people study around the station?
+
+- How central is the station within the regional transportation network?
+
+The zone around the station is defined later in section "Population attribution to stations".
+
+## Loading packages and files
+
+```{r}
+library(ggplot2)
+library(sf)
+library(valh)
+library(raster)
+library(ggspatial)
+library(prettymapr)
+library(ggrepel)
+library(mrfDepth)
+library(DepthProc)
+library(tidyverse)
+library(duckdb)
+library(duckspatial)
+```
+
+```{r}
+options(valh.server = "http://localhost:8002/")
+
+path_processed = "processed_data"
+
+load_csv <- function(file_name, sep = ",") read.csv(paste(path_processed, file_name, sep = "/"), sep = sep)
+
+save_csv <- function(data, file_name) write.csv(data, paste(path_processed, file_name, sep = "/"), row.names = FALSE)
+
+connection_df <- load_csv("connections.csv")
+
+lines_in_stations <- load_csv("lines_in_stations.csv")
+
+station_df <- load_csv("stations.csv")
+
+bg <- read_sf("source_data/intercommunalites_rurales_urbaines_region_ile_de_france.geojson")
+```
+
+# Population attribution to stations
+
+A group of people being in a spot and wanting to enter the transportation network will use different stations (depending on the distance and the lines available at each stations). To know which proportion goes to which station, we compute for each line the closest station offering it (with a 30 minutes biking threshold) and we consider that the number of people using line $j$ from place $i$ is, according to the *gravity model of migration:* $$p_{i,j} \propto (t_{i,s_i(j)}+t_0)^{-\alpha}$$with $t_{i,s(j)}$ is the time to go from place $i$ to $s_i(j)$, the closest station from $i$ offering line $j$ . Then the proportion of people going to station $k$ from place $i$ is $$w_{i,s} = \sum_{s_i(j)=s} p_{i,j}=\frac{N_{i,s}}{(t_{i,s_i(j)}+t_0)^{\alpha}}$$ with $N_{i,s}=\# \left\{j \middle| s_i (j)=s \right\}$ is the number of relevant lines of station $s$ for tile $i$.
+
+We group the locations into hexagonal cells with a radius of 250 metres to make the calculations easier. We only consider relevant bins (not too far from stations).
+
+## Parameters
+
+```{r}
+HEX_SIZE_M      <- 250    # Distance between hexagon centers in meters (adjust to 100/250/500)
+MAX_BIKE_MIN    <- 30     # Maximum cycling time threshold (minutes)
+PRUNE_BUFFER_M  <- 9500   # Straight-line pruning buffer (~30 min at ~19 km/h)
+ALPHA    <- 2.5 # Sensitivity parameter (2.0 = gentle split, 3.0 = sharp preference for closer station)
+OVERHEAD <- 1 # Fixed bike unlock/lock overhead in minutes (prevents division by zero at t = 0)
+MACRO_CELL_M    <- 10000 # 15 km macro-hexagons
+```
+
+## Prepare connections and build hexagonal grid
+
+Create sf object
+
+```{r}
+connection_df <- connection_df |>
+  st_as_sf(coords = c("X", "Y"), crs = 4326, remove = FALSE) |>
+  st_transform(2154)
+```
+
+Create region of study
+
+```{r}
+region_of_study <- connection_df |>
+  st_buffer(PRUNE_BUFFER_M) |>
+  st_union() |>
+  st_intersection(bg |> st_union() |> st_transform(2154))
+```
+
+Create hexagonal grid over region of interest
+
+```{r}
+grid_hex <- st_make_grid(region_of_study, cellsize = HEX_SIZE_M, square = FALSE) |>
+  st_as_sf() |>
+  rename(geometry = x) |>
+  st_filter(region_of_study, .predicate = st_intersects) |>
+  mutate(tile_id = row_number())
+```
+
+## Batching grid points
+
+In order to make the computation feasible, we batch the grid points using a macro hexagonal grid
+
+```{r}
+macro_grid <- st_make_grid(region_of_study, cellsize = MACRO_CELL_M, square = FALSE) |>
+  st_as_sf() |>
+  rename(geometry = x) |>
+  st_filter(region_of_study, .predicate = st_intersects) |>
+  mutate(batch_id = row_number())
+```
+
+Assign each fine tile centroid (in EPSG:2154) to its enclosing macro-cell
+
+```{r}
+grid_centroids <- grid_hex |>
+  st_centroid() |>
+  st_join(macro_grid, join = st_within, left = FALSE) |>
+  distinct(tile_id, .keep_all = TRUE) |> # Prevent duplicates if a centroid sits on a border
+st_transform(4326) |>
+  mutate(
+    lon = st_coordinates(geometry)[, 1],
+    lat = st_coordinates(geometry)[, 2]
+  ) |>
+  st_drop_geometry()
+```
+
+Visualise batches
+
+```{r}
+active_batches <- sort(unique(grid_centroids$batch_id))
+message(sprintf("Processing %d tiles across %d compact hexagonal batches...", 
+                nrow(grid_centroids), length(active_batches)))
+
+points_to_plot <- grid_centroids |> slice_sample(n = 50, by = batch_id)
+
+ggplot() +
+  geom_point(data = points_to_plot, mapping = aes(x = lon, y = lat, color = factor(batch_id %% 9 + 1))) +
+  scale_colour_brewer(palette = "Set1") +
+  coord_sf() +
+  theme_void() +
+  ggtitle("Batches")
+
+grid_centroids |> count(batch_id) |> pull(n) |> hist(main = "Number of points per batches")
+
+od_list <- vector("list", length(active_batches))
+```
+
+## Computing cycling travel-time matrix wit Valhalla
+
+To compute isochrones, we use the OpenStreetMap-Based Routing Service [Valhalla](https://github.com/valhalla/valhalla) and its R interface `valh`. We install a local version of the software using Docker following [this tutorial](https://cran.r-project.org/web/packages/valh/vignettes/install-valhalla.html).
+
+### Checking that Valhalla is up
+
+```{r}
+vl_status()
+```
+
+You might need to change some parameters in your configuration JSON file `valhalla.json` like `max_matrix_location_pairs` increased to something like 500,000. In order to avoir Out-Of-Memory problems, I force Valhalla to use only one thread with `docker run -t --name valhalla_server -e build_elevation=True -e server_threads=1 -e build_tiles=False -p 8002:8002 -v C:\Users\Terno\Documents\isochrones\routing-valhalla:/custom_files ghcr.io/valhalla/valhalla-scripted:latest`.
+
+```{r}
+for (idx in seq_along(active_batches)[44:length(active_batches)]) {
+  b_id <- active_batches[idx]
+  
+  batch_pts <- grid_centroids |> filter(batch_id == b_id)
+  if (nrow(batch_pts) == 0) next
+  
+  # 3. True metric buffer around the exact batch polygon (much tighter than a bbox!)
+  batch_poly_buffer <- macro_grid |>
+    filter(batch_id == b_id) |>
+    st_buffer(PRUNE_BUFFER_M)
+  
+  local_stations <- connection_df |>
+    st_filter(batch_poly_buffer, .predicate = st_intersects) |>
+    rename(lon = X, lat = Y)
+  
+  SUB_CHUNK_SIZE <- 300 # Cap max tiles per single HTTP request to 300
+  sub_batches <- split(batch_pts, ceiling(seq_len(nrow(batch_pts)) / SUB_CHUNK_SIZE))
+  
+  sub_results <- lapply(sub_batches, function(sub_pts) {
+    mat_res <- vl_matrix(
+      src = local_stations[, c("lon", "lat")],
+      dst = sub_pts[, c("lon", "lat")],
+      costing = "bicycle"
+    )
+    
+    valid_idx <- which(!is.na(mat_res$durations) & mat_res$durations <= MAX_BIKE_MIN, arr.ind = TRUE)
+    if (nrow(valid_idx) == 0) return(NULL)
+    
+    tibble(
+      tile_id       = sub_pts$tile_id[valid_idx[, 2]],
+      connection_id = local_stations$connection_id[valid_idx[, 1]],
+      duration_min  = mat_res$durations[valid_idx]
+    )
+  })
+  
+  od_list[[idx]] <- bind_rows(sub_results)
+  
+  rm(mat_res, valid_idx)
+  if (idx %% 15 == 0) {
+    gc()
+    message(sprintf("Completed batch %d / %d — restarting Valhalla to free RAM...", idx, length(active_batches)))
+    system("docker restart valhalla_server")
+    Sys.sleep(4)
+  }
+}
+
+od_valid <- bind_rows(od_list) |> filter_out(connection_id == 60454)
+#rm(od_list)
+gc()
+```
+
+## Filter hexagonal grid
+
+```{r}
+grid_hex_filtered <- grid_hex |> semi_join(od_valid)
+```
+
+## Keeping only relevant stations
+
+Find all accessible lines for each tile and retain only closest station providing it.
+
+```{r}
+accessible_lines <- od_valid |>
+  left_join(station_df |> distinct(connection_id, station_id)) |>
+  left_join(lines_in_stations) |>
+  slice_min(duration_min, n = 1, by = c(tile_id, line_id)) 
+
+accessible_stations <- accessible_lines |>
+  summarise(nb_line = n(), .by = c(tile_id, station_id, duration_min))
+```
+
+## Computing distribution
+
+```{r}
+tile_to_station_distribution <- accessible_stations |>
+  mutate(p = nb_line * exp(-ALPHA * log(duration_min + OVERHEAD))) |>
+  mutate(p = p / sum(p), .by = tile_id)
+```
+
+## Visualise
+
+### Example 1: Stations of a tile
+
+One tile in Paris
+
+```{r}
+my_tile <- 80811
+
+example <- tile_to_station_distribution |>
+  filter(tile_id == my_tile) |>
+  arrange(duration_min) |>
+  left_join(station_df) |>
+  distinct(station_name, duration_min, nb_line, connection_id, p) |>
+  left_join(connection_df |> distinct(geometry, connection_id)) |>
+  mutate(geometry = st_jitter(geometry, amount = 50)) # apply gittering to avoid overlap
+example |> 
+  distinct(station_name, duration_min, nb_line, p)
+```
+
+```{r}
+
+example_plot <- example |> 
+  st_transform(crs = 4326) |>
+  st_as_sf() |> filter(p >= 0.01)
+
+ggplot() +
+  annotation_map_tile(type = "osm", zoomin = 0) +
+  geom_sf(data = example_plot, size = 5, aes(color = 100 * p)) +
+  geom_sf(data = grid_hex_filtered |> filter(tile_id == my_tile) |> st_transform(crs = 4326), fill = alpha("red", 0.8)) +
+  geom_label_repel(
+    data = example_plot,
+    aes(label = station_name, geometry = geometry),
+    stat = "sf_coordinates",
+    size = 2.8,
+    fontface = "bold",
+    fill = alpha("white", 0.8),
+    box.padding = 0.4,
+    max.overlaps = Inf
+  ) +
+  scale_color_viridis_c(name = "Share (%)", trans = "log", label = function(x) sprintf("%.0f", x)) +
+  theme_void() +
+  ggtitle("A bin and its corresponding stations in Paris")
+```
+
+Now at École Polytechnique on the Saclay campus
+
+```{r}
+x <- st_as_sf(data.frame(lon = 2.208413127438721, lat = 48.71140784755435), coords = c("lon", "lat"), crs = 4326) |> st_transform(crs = 2154)
+tile_x <- st_intersection(grid_hex_filtered, x) |> st_filter(grid_hex_filtered)
+tile_x_id <- tile_x$tile_id
+
+example_2 <- tile_to_station_distribution |>
+  filter(tile_id == tile_x_id) |>
+  arrange(duration_min) |>
+  left_join(station_df) |>
+  distinct(station_name, duration_min, nb_line, connection_id, p) |>
+  left_join(connection_df |> distinct(geometry, connection_id)) |>
+  mutate(geometry = st_jitter(geometry, amount = 50)) # apply gittering to avoid overlap
+example_2 |> 
+  distinct(station_name, duration_min, nb_line, p)
+```
+
+```{r}
+example_2_plot <- example_2 |> 
+  mutate(geometry = st_transform(geometry, crs = 4326)) |>
+  st_as_sf() |> filter(p >= 0.01)
+
+ggplot() +
+  annotation_map_tile(type = "osm", zoomin = 0) +
+  geom_sf(data = example_2_plot, size = 5, aes(color = 100 * p)) +
+  geom_sf(data = grid_hex_filtered |> filter(tile_id == tile_x_id) |> st_transform(crs = 4326), fill = alpha("red", 0.8)) +
+  geom_label_repel(
+    data = example_2_plot,
+    aes(label = station_name, geometry = geometry),
+    stat = "sf_coordinates",
+    size = 2.8,
+    fontface = "bold",
+    fill = alpha("white", 0.8),
+    box.padding = 0.4,
+    max.overlaps = Inf
+  ) +
+  scale_color_viridis_c(name = "Share (%)", trans = "log", label = function(x) sprintf("%.0f", x)) +
+  theme_void() +
+  ggtitle("A bin and its corresponding stations on the Saclay Campus")
+```
+
+### Example 2: Bins of a station
+
+Second example with the Châtelet metro station
+
+```{r}
+my_metro_station <- "100_110_165"
+example_3 <- tile_to_station_distribution |>
+  filter(station_id == my_metro_station & p > 0.01)
+
+example_3_tiles <- example_3 |> left_join(grid_hex_filtered) |> 
+  st_transform(crs = 4326) |>
+  st_as_sf()
+```
+
+```{r}
+ggplot() +
+  annotation_map_tile(type = "osm", zoomin = 0) +
+  geom_sf(data = example_3_tiles, aes(fill = 100 * p), alpha = 0.8) +
+  scale_fill_viridis_c(name = "Share (%)", trans = "log", label = function(x) sprintf("%.0f", x)) +
+  geom_sf(data = station_df |> filter(station_id == my_metro_station) |> left_join(connection_df) |> st_as_sf(), size = 5, col = "red") +
+  theme_void() +
+  ggtitle("Bins with significant shares attributed to metro station Châtelet")
+```
+
+Now with the Le Guichet train station
+
+```{r}
+my_train_station <- "810_802_429"
+example_4 <- tile_to_station_distribution |>
+  filter(station_id == my_train_station & p > 0.01)
+
+example_4_tiles <- example_4 |> left_join(grid_hex_filtered) |> 
+  st_transform(crs = 4326) |>
+  st_as_sf()
+```
+
+```{r}
+ggplot() +
+  annotation_map_tile(type = "osm", zoomin = 0) +
+  geom_sf(data = example_4_tiles, aes(fill = 100 * p), alpha = 0.8) +
+  scale_fill_viridis_c(name = "Share (%)", trans = "log", label = function(x) sprintf("%.0f", x)) +
+  geom_sf(data = station_df |> filter(station_id == my_train_station) |> left_join(connection_df) |> st_as_sf(), size = 5, col = "red") +
+  theme_void() +
+  ggtitle("Bins with significant shares attributed to train station Le Guichet")
+```
+
+# Population living near stations
+
+## IRIS subdivision
+
+Load IRIS dataset for the Île de France region: a small subdivision of towns
+
+```{r}
+iris <- read_sf("source_data/iris.geojson") |>
+  dplyr::select(
+    iris_id = code_iris,
+    iris_name = nom_iris,
+    town_name = nom_commune,
+    insee_id = code_insee,
+    geometry
+  ) |>
+  st_transform(crs = 2154)
+```
+
+Plotting
+
+```{r}
+ggplot() +
+  geom_sf(data = iris) +
+  coord_sf() +
+  theme_void() +
+  ggtitle("IRIS subdivision of Île de France")
+```
+
+Keeping only relevant ones
+
+```{r}
+iris_filtered <- iris |> st_filter(region_of_study, .predicate = st_intersects)
+```
+
+### Living Workers Taking Public Transport (LWPT) Dataset
+
+Loading dataset available [here](https://catalogue-donnees.insee.fr/fr/catalogue/recherche/DS_RP_NAVETTES_PRINC_IRIS)
+
+```{r}
+lwpt <- load_csv("DS_RP_NAVETTES_PRINC_IRIS_2023_data.csv") |>
+  filter(TRANS == "6") |> # only keeping workers using public transports 
+  dplyr::select(
+    GEO,
+    GEO_OBJECT,
+    OBS_VALUE
+  ) |>
+  group_by(across(c(-OBS_VALUE))) |>
+  summarise(nb_lwpt = sum(OBS_VALUE)) |>
+  ungroup()
+```
+
+### Living Lycéens and Students
+
+Based on [this study](https://www.institutparisregion.fr/fileadmin/NewEtudes/Etude_1371/NR_745_web.pdf), we only consider the *lycéens* (15 to 17 years old) and students (above 17 years old)
+
+Loading dataset available [here](https://catalogue-donnees.insee.fr/fr/catalogue/recherche/DS_RP_EDUCATION_PRINC_IRIS)
+
+```{r}
+lyceens_students <- load_csv("DS_RP_EDUCATION_PRINC_IRIS_2023_data.csv") |>
+  filter(
+    AGE %in% c("Y_GE30", "Y15T17", "Y18T24", "Y25T29") & # only relavant age categories
+    STUD == "1" # only people actually studying
+  ) |> 
+  dplyr::select(
+    GEO,
+    GEO_OBJECT,
+    AGE,
+    OBS_VALUE
+  )
+
+lyceens <- lyceens_students |> 
+  filter(AGE == "Y15T17") |>
+  dplyr::select(
+    GEO,
+    GEO_OBJECT,
+    nb_living_lyceens = OBS_VALUE
+  )
+
+students <- lyceens_students |> 
+  filter_out(AGE == "Y15T17") |>
+  summarise(nb_living_students = sum(OBS_VALUE), .by = !c(AGE, OBS_VALUE))
+```
+
+### Merging
+
+```{r}
+living_df <- lwpt |> full_join(lyceens) |> full_join(students)
+head(living_df)
+```
+
+Some data is linked to town which are not split by IRIS tiles but by town (because these towns only have one IRIS).
+
+Checking that found `iris_id` are actually an IRIS tile
+
+```{r}
+iris_filtered |> inner_join(living_df, by = join_by(iris_id == GEO)) |> distinct(GEO_OBJECT)
+```
+
+Checking that found `insee_id` are actually towns
+
+```{r}
+iris_filtered |> inner_join(living_df, by = join_by(insee_id == GEO)) |> distinct(GEO_OBJECT)
+```
+
+Joining datasets
+
+```{r}
+iris_filtered_living <- iris_filtered |>
+  inner_join(living_df, by = join_by(insee_id == GEO)) |>
+  rbind(iris_filtered |> inner_join(living_df, by = join_by(iris_id == GEO))) |>
+  dplyr::select(- GEO_OBJECT)
+```
+
+Checking that all IRIS tiles have a value
+
+```{r}
+iris_filtered_living |> st_drop_geometry() |> anti_join(iris_filtered |> st_drop_geometry())
+```
+
+### Visualising
+
+```{r}
+ggplot(
+  iris_filtered_living |>
+    filter(75000 <= insee_id & insee_id < 76000) |>
+    mutate(density = nb_lwpt / units::drop_units(st_area(geometry)) * 10e6), 
+  aes(fill = density)
+) +
+  geom_sf() +
+  coord_sf() +
+  scale_fill_viridis_c(
+    name = "Density (per km²)",
+    trans = "log1p",
+    labels = c("0", "10", "100", "1000", "10000", "100000"),
+    breaks = c(0, 10, 100, 1000, 10000, 100000)
+  ) +
+  theme_void() +
+  ggtitle("Density of workers using public transport in Paris")
+```
+
+## Transposition to hexagonal grid
+
+```{r}
+grid_hex_living <- iris_filtered_living |>
+  mutate(iris_area = units::drop_units(st_area(geometry))) |>
+  st_intersection(grid_hex) |>
+  mutate(
+    prop_of_iris = units::drop_units(st_area(geometry)) / iris_area,
+    nb_lwpt = prop_of_iris * nb_lwpt,
+    nb_living_lyceens = prop_of_iris * nb_living_lyceens,
+    nb_living_students = prop_of_iris * nb_living_students
+  ) |>
+  st_drop_geometry() |>
+  summarise(
+    nb_lwpt = sum(nb_lwpt),
+    nb_living_lyceens = sum(nb_living_lyceens),
+    nb_living_students = sum(nb_living_students),
+    .by = tile_id
+  )
+```
+
+### Visualising
+
+```{r}
+ggplot(
+  grid_hex_living |>
+    left_join(grid_hex_filtered) |>
+    st_as_sf() |>
+    st_filter(paris_bbox |> st_transform(crs = 2154), .predicate = st_intersects) |>
+    mutate(density = nb_lwpt / units::drop_units(st_area(geometry)) * 10e6), 
+  aes(fill = density)
+) +
+  geom_sf() +
+  coord_sf() +
+  scale_fill_viridis_c(
+    name = "Density (per km²)",
+    trans = "log1p",
+    labels = c("0", "10", "100", "1000", "10000", "100000"),
+    breaks = c(0, 10, 100, 1000, 10000, 100000)
+  ) +
+  theme_void() +
+  ggtitle("Density of workers using public transport in Paris")
+```
+
+# Population studying near stations
+
+## Lycéens
+
+Loading dataset
+
+```{r}
+lycee_df <- read_sf("source_data/les_etablissements_d_enseignement_des_1er_et_2d_degres_en_idf.geojson") |>
+  filter(etat_etablissement == 1) |>
+  dplyr::select(
+    lycee_id = numero_uai,
+    lycee_name = appellation_officielle,
+    geometry,
+    town_id = code_commune
+  ) |>
+  inner_join(
+    load_csv("lycees-donnees-pedagogiques.csv") |>
+      filter(ANNEE.SCOLAIRE == "2025-2026") |>
+      distinct(
+        lycee_id = CODE_UAI,
+        nb_lyceens = EFFECTIF.DE.L..ETABLISSEMENT
+      )
+  ) |>
+  st_transform(crs = 2154)
+```
+
+Joining over hexagonal grid
+
+```{r}
+grid_hex_studying_lycee <- grid_hex |>
+  st_join(lycee_df) |>
+  st_drop_geometry() |>
+  replace_na(list(nb_lyceens = 0)) |>
+  summarise(nb_lyceens = sum(nb_lyceens), .by =tile_id)
+```
+
+Visualising
+
+```{r}
+ggplot(
+  grid_hex_studying_lycee |>
+    left_join(grid_hex_filtered) |>
+    st_as_sf() |>
+    st_filter(paris_bbox |> st_transform(crs = 2154), .predicate = st_intersects) |>
+    mutate(density = nb_lyceens / units::drop_units(st_area(geometry)) * 10e6) |>
+    filter(density > 0), 
+  aes(fill = density)
+) +
+  annotation_map_tile(type = "osm", zoomin = 0) +
+  geom_sf() +
+  coord_sf() +
+  scale_fill_viridis_c(
+    name = "Density (per km²)",
+    trans = "log1p",
+    labels = c("0", "10", "100", "1000", "10000", "100000"),
+    breaks = c(0, 10, 100, 1000, 10000, 100000)
+  ) +
+  theme_void() +
+  ggtitle("Density of studying lycéens")
+```
+
+## Students
+
+Loading dataset available [here](https://data.enseignementsup-recherche.gouv.fr/api/explore/v2.1/catalog/datasets/fr-esr-atlas_regional-effectifs-d-etudiants-inscrits-detail_etablissements/exports/geojson/?lang=fr&timezone=Europe%2FParis)
+
+```{r}
+uni_df <- read_sf("source_data/fr-esr-atlas_regional-effectifs-d-etudiants-inscrits-detail_etablissements.geojson") |> 
+  filter(
+    rentree == "2025", # only most recent academic year
+    reg_id == "R11" # only Île-de-France region
+  ) |>
+  mutate(
+    hei_name = paste(libelle_etablissement_1, libelle_etablissement_2),
+    schol_name = paste(libelle_composante_1, libelle_composante_2)
+  ) |>
+  dplyr::select(
+    hei_id = id_etablissement,
+    hei_name,
+    school_id = id_composante,
+    schol_name,
+    nb_students = effectifhdccpge,
+    geometry
+  ) |>
+  st_transform(crs = 2154)
+
+head(uni_df)
+```
+
+Joining over hexagonal grid
+
+```{r}
+grid_hex_studying_student <- grid_hex |>
+  st_join(uni_df) |>
+  st_drop_geometry() |>
+  replace_na(list(nb_students = 0)) |>
+  summarise(nb_students = sum(nb_students), .by =tile_id)
+```
+
+Visualising
+
+```{r}
+ggplot(
+  grid_hex_studying_student |>
+    left_join(grid_hex_filtered) |>
+    st_as_sf() |>
+    st_filter(paris_bbox |> st_transform(crs = 2154), .predicate = st_intersects) |>
+    mutate(density = nb_students / units::drop_units(st_area(geometry)) * 10e6) |>
+    filter(density > 0),    aes(fill = density) 
+  ) +
+  annotation_map_tile(type = "osm", zoomin = 0) +
+  geom_sf() +
+  coord_sf() +
+  scale_fill_viridis_c(
+    name = "Density (per km²)",
+    trans = "log1p",
+    labels = c("0", "10", "100", "1000", "10000", "100000", "1000000"),
+    breaks = c(0, 10, 10e2, 10e3, 10e4, 10e5, 10e6)
+  ) +
+  theme_void() +
+  ggtitle("Density of studying students")
+```
+
+# Population working near stations
+
+We use the dataset Sirene that indicates all establishments of the region. It has a good resolution (all establishements are points) but it is imprecise in terms of actual number of employees since we only know the bracket they belong to. To tackle that, we use another dataset that says how many people work in each town. It has poor spatial resolution but good accuracy. To combine both of them:
+
+1.  For each town $t$, compute $$n'_t = \sum_{t(e) = t} n_e$$ the number of jobs in the town found with Sirene. Try different strategies of values associated to brackets (here we use the lower bound).
+
+2.  Compare it with $n_t$ the actual number of jobs in the town and compute the scale factor of the town $s_t = n_t / n'_t$. They should be as close as possible to 1.
+
+3.  Compute corrected number of employees for each establishment $e$ as $n'_e =s_{t(e)} \times n_e$
+
+## Loading data
+
+The dataset associated is huge (approximately 50 GB), it is not available in the repository. Please download it [here](https://data.iledefrance.fr/api/explore/v2.1/catalog/datasets/base-sirene/exports/geojson?lang=fr&timezone=Europe%2FBerlin) and put it in the folder `source_data`.
+
+```{r}
+con <- dbConnect(duckdb())
+
+dbExecute(con, "CREATE TABLE establishments AS 
+  SELECT * FROM read_json_auto('source_data/base-sirene.geojson', 
+  format='auto', hive_partitioning=TRUE)")
+
+dbExecute(con, "CREATE TABLE selected AS
+  SELECT 
+    siret AS establishment_id,
+    codecommuneetablissement AS town_id,
+    st_aswkt(geometry) AS geometry,
+    CASE trancheeffectifsetablissement
+      WHEN 'Etablissement non employeur' THEN 0
+      WHEN '0 salarié' THEN 0
+      WHEN '1 ou 2 salariés' THEN 1.2
+      WHEN '3 à 5 salariés' THEN 3.67
+      WHEN '6 à 9 salariés' THEN 7.16
+      WHEN '10 à 19 salariés' THEN 13.3
+      WHEN '20 à 49 salariés' THEN 30
+      WHEN '50 à 99 salariés' THEN 68.8
+      WHEN '100 à 199 salariés' THEN 138
+      WHEN '200 à 249 salariés' THEN 223
+      WHEN '250 à 499 salariés' THEN 346
+      WHEN '500 à 999 salariés' THEN 693
+      WHEN '1 000 à 1 999 salariés' THEN 1386
+      WHEN '2 000 à 4 999 salariés' THEN 3054
+      WHEN '5 000 à 9 999 salariés' THEN 6931
+      WHEN '10 000 salariés et plus' THEN 13863
+      ELSE 0
+    END AS nb_employees
+  FROM establishments
+  WHERE trancheeffectifsetablissement NOT IN ('Etablissement non employeur', '0 salarié')")
+
+establishment_df <- dbReadTable(con, "selected") |>
+  filter_out(is.na(geometry)) |>
+  mutate(town_id = as.numeric(town_id))
+
+dbDisconnect(con)
+```
+
+```{r}
+print(object.size(establishment_df), units="Mb")
+
+establishment_df
+```
+
+## Computing ratio
+
+Loading town employement dataset
+
+```{r}
+town_df <- load_csv("emploi-exhaustif-des-communes-dile-de-france-donnee-insee.csv") |>
+  dplyr::select(
+    town_id = insee,
+    nb_jobs = emp2022
+  )
+```
+
+```{r}
+town_df <- town_df |>
+  full_join(
+    establishment_df |>
+      summarise(nb_employees = sum(nb_employees), .by = town_id)
+  ) |>
+  mutate(ratio = nb_jobs/ nb_employees)
+
+quantile(town_df |> pull(ratio))
+plot(town_df |> select(nb_jobs, ratio))
+```
+
+Towns with bad estimations are mostly the smallest towns which for most of them are not in the area of interest.
+
+## Apply correction
+
+```{r}
+establishment_df <- establishment_df |> 
+  left_join(town_df |> select(town_id, ratio)) |>
+  mutate(nb_employees_corrected = ratio * nb_employees)
+```
+
+## Computing number of jobs for each hexagonal grid
+
+```{r}
+grid_hex_jobs <- grid_hex |>
+  st_join(
+    establishment_df |>
+      dplyr::select(nb_employees_corrected, geometry) |>
+      st_as_sf(wkt = "geometry", crs = 4326) |>
+      st_transform(crs = 2154)
+  ) |>
+  st_drop_geometry() |>
+  replace_na(list(nb_employees_corrected = 0)) |>
+  summarise(nb_jobs = sum(nb_employees_corrected), .by = tile_id)
+  
+```
+
+### Visualise
+
+```{r}
+ggplot(
+  grid_hex_jobs |>
+    left_join(grid_hex_filtered) |>
+    st_as_sf() |>
+    st_filter(paris_bbox |> st_transform(crs = 2154), .predicate = st_intersects) |>
+    mutate(density = nb_jobs / units::drop_units(st_area(geometry)) * 10e6) |>
+    filter(density > 0),
+  aes(fill = density) 
+) +
+  annotation_map_tile(type = "osm", zoomin = 0) +
+  geom_sf() +
+  coord_sf() +
+  scale_fill_viridis_c(
+    name = "Density (per km²)",
+    trans = "log1p",
+    labels = c("0", "10", "100", "1000", "10000", "100000", "1000000"),
+    breaks = c(0, 10, 10e2, 10e3, 10e4, 10e5, 10e6)
+  ) +
+  theme_void() +
+  ggtitle("Density of jobs")
+```
+
+# Computing Population Covariates of Stations
+
+## Merging all hexagonal grid datasets
+
+```{r}
+grid_hex_covariates <- grid_hex_living |>
+  full_join(grid_hex_studying_lycee) |>
+  full_join(grid_hex_studying_student) |>
+  full_join(grid_hex_jobs) |>
+  replace_na(list(
+    nb_lwpt = 0,
+    nb_living_lyceens = 0,
+    nb_living_students = 0
+  ))
+```
+
+## Joining and computing populations of stations
+
+```{r}
+population_covariates <- tile_to_station_distribution |>
+  dplyr::select(tile_id, station_id, p) |>
+  left_join(grid_hex_covariates) |>
+  summarise(
+    nb_lwpt = sum(nb_lwpt * p),
+    nb_living_lyceens = sum(nb_living_lyceens * p),
+    nb_living_students = sum(nb_living_students * p),
+    nb_lyceens = sum(nb_lyceens * p),
+    nb_students = sum(nb_students * p),
+    nb_jobs = sum(nb_jobs * p),
+    .by = station_id
+  )
+```
+
+# Computing Spatial Depth within the Network
+
+```{r}
+connection_coords <- connection_df |>
+  st_drop_geometry() |>
+  dplyr::select(X, Y) |>
+  as.matrix()
+```
+
+## Tukey Depth
+
+Computation
+
+```{r}
+connection_df <- connection_df |>
+  mutate(depth_Tukey = DepthProc::depth(u = connection_coords, X = connection_coords, method = "Tukey"))
+```
+
+Contour plot
+
+```{r}
+DepthProc::depthContour(
+  connection_coords,
+  n = 30,
+  points = TRUE,
+  depth_params = list(method = "Tukey"),
+  graph_params = list(main = "Tukey depth contours of connections of the network")
+)
+```
+
+## Simplicial Depth
+
+Computation
+
+```{r}
+connection_df <- connection_df |>
+  mutate(depth_Simplicial = mrfDepth::sdepth(connection_coords)$depthZ)
+```
+
+Visualise
+
+```{r}
+mrainbowplot(connection_coords, connection_df$depth_Simplicial)
+```
+
+## Comparing
+
+We use some sort of DD plots
+
+```{r}
+plot(connection_df$depth_Simplicial, connection_df$depth_Tukey)
+```
+
+The Tukey depth gives a wider range of values to the most central and outward connections compared to the simplicial depth. We keep the Tukey depth.
+
+# Assembling covariates
+
+```{r}
+covariates <- station_df |>
+  dplyr::select(station_id, connection_id) |>
+  left_join(connection_df |> dplyr::select(connection_id, depth_Tukey)) |>
+  dplyr::select(!c(connection_id)) |>
+  full_join(population_covariates) |>
+  {\(.) {replace(.,is.na(.),0)}}()
+```
+
+# Saving
+
+```{r}
+save_csv(covariates, "covariates.csv")
+```
+
+We also save the other results because once we add new stations, we have to recompute the area of influence of some stations and thus their covariates
+
+```{r}
+save_csv(od_valid, "station_grid_time_distances.csv")
+st_write(grid_hex |> full_join(grid_hex_covariates), "processed_data/grid_hex_with_covariates.gpkg")
+```
