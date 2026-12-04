@@ -51,7 +51,7 @@ To avoid numerical distortions associated with log-ratio transformations in the 
 To capture distinct and complementary dimensions of station usage, we decouple the problem into two separate analytical tracks:
 
 ### A. Traffic Magnitude (*How many* passengers enter a station?)
-1. **Exploratory Magnitude Analysis:** Apply **Classical PCA** on daily validation totals across day types ($WD, WDSH, SA, SASH, SUPH$) to characterize station scale and baseline volume differences.
+1. **Exploratory Magnitude Analysis:** Apply **Classical PCA** on daily validation totals across dataset covariates to characterize station scale and baseline volume differences.
 2. **Functional & Quantile Regression:** Use **Functional Regression** (evaluating the `fregress` R framework) to predict expected passenger entry curves from station and local environmental covariates, complemented by **Quantile Regression** to estimate upper and lower traffic bounds (e.g., peak vs. baseline scenarios).
 
 ### B. Temporal Distribution (*How* is traffic distributed across the day?)
