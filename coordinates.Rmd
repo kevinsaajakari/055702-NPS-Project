@@ -1,0 +1,143 @@
+---
+title: "coordinates"
+author: "Alessandro Cavalieri"
+date: "2026-12-03"
+output: html_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+# Integration of geographical data to our dataset
+
+Source (Référentiel des arrêts : Zones de correspondance): https://data.iledefrance-mobilites.fr/explore/dataset/zones-de-correspondance/table/?disjunctive.zdctype
+
+### Libraries
+
+```{r}
+library(dplyr)
+library(sf)
+
+```
+
+### Load Datasets
+
+```{r}
+
+# Référentiel des arrêts : Zones de correspondance dataset
+
+ZdC_data <-read.csv("https://data.iledefrance-mobilites.fr/api/explore/v2.1/catalog/datasets/zones-de-correspondance/exports/csv?lang=fr&timezone=Europe%2FBerlin&use_labels=true&delimiter=%3B", sep=';')
+
+# Cleaned project dataset from previous preprocessing step
+
+data <- read.csv("./processed_data/cleaned_data.csv")
+```
+
+### Transformations on our dataset, to be integrated in preprocessing
+
+```{r}
+data$station_name <- toupper(data$station_name) # uppercase all the station names
+
+data[data$station_name == "AÉROPORT D'ORLY", ]$connection_id # Aeroport d'orly has connection id =0
+
+# I set it to the id present in ZdC data
+
+data$connection_id[
+  data$connection_id == 0 &
+  data$station_name == "AÉROPORT D'ORLY"
+] <- ZdC_data[ZdC_data$ZdCName == "Aéroport d’Orly (Terminaux 1-2-3)", ]$ZdCId
+
+```
+
+### Duplicates checks
+
+```{r}
+duplicates_info <- data %>%
+  group_by(day_cat, station_name) %>%
+  summarise(
+    n_rows = n(),
+    n_connection_ids = n_distinct(connection_id),
+    connection_ids = paste(sort(unique(connection_id)), collapse = ", "),
+    station_ids = paste(sort(unique(station_id)), collapse = ", "),
+    .groups = "drop"
+  ) %>%
+  filter(n_rows > 24) %>%
+  arrange(day_cat, station_name)
+
+print(as.data.frame(duplicates_info), row.names = FALSE)
+```
+
+The only unique Id is connection id. we have to decide wheter to merge the rows with different station_ids corresponding to the same connection_id.
+
+
+### Transformations over ZdC dataset
+
+```{r}
+# Coordinates Transformation (from Lambert conformal conic to standard latitude - longitude)
+
+coords <- ZdC_data |>
+  st_as_sf(coords = c("ZdCXEpsg2154", "ZdCYEpsg2154"), crs = 2154) |>
+  st_transform(crs = 4326) |>
+  st_coordinates()
+
+ZdC_data$longitude <- coords[, 1]
+ZdC_data$latitude  <- coords[, 2]
+
+```
+
+
+### Left joining with our dataset on station name
+
+```{r}
+
+data_joined <- data %>%
+  left_join(
+    ZdC_data,
+    by = c("connection_id" = "ZdCId"),
+    relationship = "many-to-one",
+    suffix = c("", "_zdc")
+  )
+```
+
+#### Join Successes / Failures analysis
+
+```{r}
+data_joined %>%
+  filter(
+    day_cat == first(day_cat),
+    time_slot == first(time_slot)
+  ) %>%
+  summarise(
+    total = n(),
+    successes = sum(!is.na(longitude)),
+    failures = sum(is.na(longitude))
+  )
+
+failed <- data_joined %>%
+  filter(is.na(longitude))
+
+unique(failed$station_name)
+unique(failed$connection_id)
+```
+
+All rows have been joined. Data successfully integrated.
+
+### Drop useless fields from joined dataset
+
+```{r}
+data_joined <- data_joined[, !names(data_joined) %in% c("ZdCVersion", "ZdCCreated", "ZdCChanged", "ZdCName", "ZdCXEpsg2154", "ZdCYEpsg2154")]
+```
+
+### Save joined data
+
+```{r}
+write.csv(data_joined, "processed_data/data_cleaned_with_coordinates.csv", row.names = FALSE)
+```
+
+
+
+
+
+
+

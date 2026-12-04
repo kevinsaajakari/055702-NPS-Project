@@ -1,0 +1,57 @@
+---
+title: "analysis_of_biClusters"
+author: "Alessandro Cavalieri"
+date: "2026-11-17"
+output: html_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+```{r}
+invisible(suppressMessages(suppressWarnings(lapply(c("gsl","fBasics","stringr","stringi","Rmpfr"), require, character.only = TRUE))))
+invisible(suppressMessages(suppressWarnings(lapply(names(sessionInfo()$loadedOnly), require, character.only = TRUE))))
+sessionInfo()
+invisible(lapply(paste0('package:', names(sessionInfo()$otherPkgs)), detach, character.only=TRUE,unload=TRUE))
+
+bspkgs.nb<-sessionInfo()$basePkgs[sessionInfo()$basePkgs!="base"]
+bspkgs.nbu<-bspkgs.nb[bspkgs.nb!="utils"]
+names(bspkgs.nbu)<-bspkgs.nbu
+suppressMessages(invisible(lapply(paste0('package:', names(bspkgs.nbu)), detach, character.only=TRUE,unload=TRUE)))
+```
+
+# Loading package
+
+```{r}
+# 1. Close any packages currently loaded in memory
+try(detach("package:biclust", unload = TRUE), silent = TRUE)
+
+# 2. Update core utilities first
+install.packages(c("rlang", "cli", "ps", "stringi"), type = "win.binary")
+
+# 3. Install main stack
+packages_to_install <- c(
+  "glue", "cpp11", "Rcpp", "vctrs", "magrittr", 
+  "withr", "S7", "ggplot2", "purrr", "dplyr", "colorspace"
+)
+
+install.packages(packages_to_install, type = "win.binary")
+
+# 4. Finally, install devtools and its dependencies safely
+install.packages("devtools", dependencies = TRUE, type = "win.binary")
+```
+```{r}
+install.packages(c("glue", "cli", "cpp11", "Rcpp", "vctrs", "stringi", "magrittr", "withr", "S7", "ggplot2", "purrr", "dplyr", "colorspace", "devtools"))
+
+library(devtools)
+
+pak::pak('Biclustering/biclust')
+pak::pak('mrtgalvani/FunCC')
+```
+
+```{r}
+rm(list = ls())
+biclusters <- load("biclusters.rda")
+print(biclusters)
+```
