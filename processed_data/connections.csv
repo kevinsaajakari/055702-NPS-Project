@@ -1,0 +1,713 @@
+"connection_id","connection_name","town","postal_code","type","X","Y"
+71190,"Maubert - Mutualité","Paris 5e",75105,"metroStation",2.34863219147368,48.84978817434
+72430,"Porte de la Villette","Paris 19e",75119,"metroStation",2.3862136185734,48.8974986919217
+71253,"Pont Neuf","Paris 1er",75101,"metroStation",2.3430108307589,48.8589758155818
+71277,"Filles du Calvaire","Paris 3e",75103,"metroStation",2.36605749412374,48.8624636809943
+71273,"Rambuteau","Paris 4e",75104,"metroStation",2.3532686915364,48.860515617825
+71297,"Palais Royal - Musée du Louvre","Paris 1er",75101,"metroStation",2.336000685983,48.8625255275779
+71296,"Temple","Paris 3e",75103,"metroStation",2.36131962406075,48.866449564026
+71216,"Saint-Germain-des-Prés","Paris 6e",75106,"metroStation",2.33341760078318,48.8534726821529
+71224,"École Militaire","Paris 7e",75107,"metroStation",2.30572467247133,48.8544753739384
+71382,"Liège","Paris 9e",75109,"metroStation",2.32817381226672,48.8796502788091
+71311,"République","Paris 10e",75110,"metroStation",2.36415357247234,48.8676877578433
+71322,"Jacques Bonsergent","Paris 10e",75110,"metroStation",2.36080143960217,48.8709075269161
+71330,"Richelieu - Drouot","Paris 9e",75109,"metroStation",2.33900224893191,48.8719762596089
+71346,"Miromesnil","Paris 8e",75108,"metroStation",2.31487349709855,48.8738730959736
+71359,"Gare de l'Est","Paris 10e",75110,"railStation",2.35863799019318,48.8772092956303
+71410,"Gare du Nord","Paris 10e",75110,"railStation",2.35568748962468,48.8809526619017
+71435,"Place de Clichy","Paris 18e",75118,"metroStation",2.32848547188729,48.8840317785369
+71434,"La Chapelle","Paris 18e",75118,"metroStation",2.36044474497605,48.8844136074362
+71432,"Abbesses","Paris 18e",75118,"metroStation",2.3382282646997,48.8846076376798
+71450,"Porte de Champerret","Paris 17e",75117,"metroStation",2.29296629379835,48.8857428747449
+71469,"Château Rouge","Paris 18e",75118,"metroStation",2.34957972149032,48.887421783723
+71606,"Dugommier","Paris 12e",75112,"metroStation",2.38877182613988,48.8387669887744
+71521,"Jules Joffrin","Paris 18e",75118,"metroStation",2.34467336658997,48.8925931278593
+71545,"Porte de Clichy","Paris 17e",75117,"railStation",2.31381125034259,48.8944797103829
+71728,"Alexandre Dumas","Paris 11e",75111,"metroStation",2.39431874717673,48.8562067109651
+71756,"Croix de Chavaux","Montreuil",93048,"metroStation",2.43632695316741,48.8584264954054
+71639,"Picpus","Paris 12e",75112,"metroStation",2.40215993559555,48.8451301591975
+71637,"Quai de la Rapée","Paris 12e",75112,"metroStation",2.36771715777145,48.8458884158076
+71651,"Vincennes","Vincennes",94080,"railStation",2.4347827510259,48.8474921469787
+71650,"Bérault","Vincennes",94080,"metroStation",2.42823627605986,48.8455184386526
+71697,"Avron","Paris 20e",75120,"metroStation",2.39844927579921,48.8514070348977
+71693,"Ledru-Rollin","Paris 11e",75111,"metroStation",2.37590934802813,48.8513545446272
+71801,"Parmentier","Paris 11e",75111,"metroStation",2.37449786287507,48.865628813695
+71817,"Gallieni","Bagnolet",93006,"metroStation",2.4167085230653,48.8649876033044
+71787,"Père Lachaise","Paris 11e",75111,"metroStation",2.38738713999163,48.8626826876285
+71961,"Stalingrad","Paris 10e",75110,"metroStation",2.36696730766008,48.8840615605769
+71977,"Riquet","Paris 19e",75119,"metroStation",2.37389889748587,48.8882438976995
+71885,"Place des Fêtes","Paris 19e",75119,"metroStation",2.39335195827662,48.8772013848506
+490782,"La Dhuys","Montreuil",93048,"metroStation",2.46544423212053,48.8779317178
+66079,"Sarcelles - Saint-Brice","Saint-Brice-sous-Forêt",95539,"railStation",2.3694906678709,48.9955047918493
+65110,"Val d'Argenteuil","Argenteuil",95018,"railStation",2.23165328618678,48.9504843807395
+74001,"Faidherbe - Chaligny","Paris 12e",75112,"metroStation",2.3850577377484,48.8498550256282
+73278,"Gagny","Gagny",93032,"railStation",2.52588178825621,48.8829886870356
+69759,"Antony","Antony",92002,"railStation",2.30240364559032,48.7543800700474
+59836,"Dourdan","Dourdan",91200,"railStation",2.00835959769475,48.5339056392227
+70313,"Vitry-sur-Seine","Vitry-sur-Seine",94081,"railStation",2.4022750461619,48.8006387129368
+71367,"Ternes","Paris 17e",75117,"metroStation",2.2981403141882,48.8782458760886
+72929,"Sucy - Bonneuil","Sucy-en-Brie",94071,"railStation",2.50732686644458,48.771608742764
+71408,"Rome","Paris 8e",75108,"metroStation",2.32069706609106,48.8820902505373
+427230,"Robinson","Sceaux",92071,"railStation",2.28091434301069,48.7798413733273
+71379,"Neuilly - Porte Maillot","Paris 17e",75117,"railStation",2.28266701342935,48.8780642245554
+71084,"Porte de Saint-Cloud","Paris 16e",75116,"metroStation",2.25715300109532,48.8381119628401
+70636,"Porte d'Ivry","Paris 13e",75113,"metroStation",2.36963600201579,48.8213098176676
+63886,"Porchefontaine","Versailles",78646,"railStation",2.15290312464963,48.7974765725686
+71557,"Olympiades","Paris 13e",75113,"metroStation",2.36755207437744,48.826928907062
+71043,"Nationale","Paris 13e",75113,"metroStation",2.36266110061909,48.8325689840938
+71133,"Place Monge","Paris 5e",75105,"metroStation",2.35213531897133,48.8431429417575
+70645,"Maison Blanche","Paris 13e",75113,"metroStation",2.35867688947403,48.8220070214021
+70586,"Mairie de Montrouge","Montrouge",92049,"metroStation",2.32078858832639,48.8186139988459
+64582,"Le Vésinet - Le Pecq","Le Vésinet",78650,"railStation",2.1214284762314,48.8976205865315
+69906,"Parc de Sceaux","Antony",92002,"railStation",2.31109157108223,48.7701615413137
+71148,"Jussieu","Paris 5e",75105,"metroStation",2.35465949234266,48.8461694429855
+71001,"Tolbiac","Paris 13e",75113,"metroStation",2.35702233872418,48.825847469993
+71016,"Issy Val de Seine","Issy-les-Moulineaux",92040,"railStation",2.26387809903716,48.8298163020495
+71528,"Guy Môquet","Paris 18e",75118,"metroStation",2.32748523326477,48.8928485679862
+71328,"George V","Paris 8e",75108,"metroStation",2.30099455212517,48.8718142998695
+70543,"Gentilly","Gentilly",94037,"railStation",2.34077679757896,48.8157848843553
+70522,"École Vétérinaire de Maisons-Alfort","Maisons-Alfort",94046,"metroStation",2.42311465915846,48.8145736380682
+70021,"Créteil - Préfecture","Créteil",94028,"metroStation",2.46012270074748,48.7796612893233
+70990,"Corentin Celton","Issy-les-Moulineaux",92040,"metroStation",2.27907838481677,48.8270308748798
+70623,"Cité Universitaire","Paris 14e",75114,"railStation",2.3395271301145,48.820904471599
+71141,"Chardon Lagache","Paris 16e",75116,"metroStation",2.26648537136028,48.8449238376725
+73042,"Champigny","Saint-Maur-des-Fossés",94068,"railStation",2.51091320132158,48.8070865046221
+473829,"Bir-Hakeim","Paris 15e",75115,"metroStation",2.28975846940329,48.8539769570863
+71348,"Argentine","Paris 17e",75117,"metroStation",2.28939525482774,48.875613177676
+61926,"Melun","Melun",77288,"railStation",2.65518337258441,48.5278795046537
+60665,"Rambouillet","Rambouillet",78517,"railStation",1.83220811633896,48.6438235279731
+65770,"Mantes Station","Mantes-la-Ville",78362,"railStation",1.71553178382316,48.9826958710945
+66335,"Montigny - Beauchamp","Montigny-lès-Cormeilles",95424,"railStation",2.19711619089411,49.0074603825984
+73657,"Jasmin","Paris 16e",75116,"metroStation",2.26807183716026,48.8522723809792
+64405,"Marly-le-Roi","Marly-le-Roi",78372,"railStation",2.09712307372768,48.871556316238
+63989,"Montreuil","Versailles",78646,"railStation",2.15206401225582,48.8063838409633
+70829,"Suresnes Mont Valérien","Suresnes",92073,"railStation",2.221104233096,48.8717078178101
+64021,"Versailles Rive Droite","Versailles",78646,"railStation",2.13537579490019,48.8101497673659
+422067,"Le Val d'Or","Saint-Cloud",92064,"railStation",2.21583995609583,48.8564293076481
+64251,"La Celle-Saint-Cloud","La Celle-Saint-Cloud",78126,"railStation",2.13804781312911,48.8429251628496
+64382,"Saint-Nom-la-Bretèche - Forêt de Marly","L'Étang-la-Ville",78224,"railStation",2.05090065285802,48.8672954374952
+64741,"Houilles - Carrières-sur-Seine","Houilles",78311,"railStation",2.18535597807022,48.9197282763742
+71935,"Rosny-sous-Bois","Rosny-sous-Bois",93064,"railStation",2.48645429500965,48.8711258644999
+59825,"Ballancourt","Ballancourt-sur-Essonne",91045,"railStation",2.3710037951659,48.5317623023668
+63025,"Le Guichet","Orsay",91471,"railStation",2.19201555485723,48.7061292963443
+59842,"Sermaise","Sermaise",91593,"railStation",2.06939489599458,48.5355955628363
+59531,"Saint-Martin d'Étampes","Étampes",91223,"railStation",2.14512855647256,48.4277915414059
+63044,"Yerres","Yerres",91691,"railStation",2.48317834259433,48.7066395760831
+59953,"Le Coudray-Montceaux","Le Coudray-Montceaux",91179,"railStation",2.49242349760444,48.5663016385896
+73096,"Les Yvris Noisy-le-Grand","Noisy-le-Grand",93051,"railStation",2.58098633194373,48.8234782984848
+73656,"Kléber","Paris 16e",75116,"metroStation",2.29325812326586,48.8712742314184
+71751,"Philippe Auguste","Paris 11e",75111,"metroStation",2.39026349910707,48.8580027976378
+71157,"Ségur","Paris 15e",75115,"metroStation",2.30721765274143,48.8467405345572
+73190,"Neuilly-Plaisance","Neuilly-Plaisance",93049,"railStation",2.51407864905427,48.8531556004461
+69639,"Orly Ville","Orly",94054,"railStation",2.40286811637456,48.7416940356948
+71237,"Passy","Paris 16e",75116,"metroStation",2.28537123824942,48.8578630437392
+61218,"Nemours - Saint-Pierre","Saint-Pierre-lès-Nemours",77431,"railStation",2.68592549413969,48.2680503893152
+66672,"Bessancourt","Bessancourt",95060,"railStation",2.21142100217688,49.0358179601583
+62978,"Saint-Rémy-lès-Chevreuse","Saint-Rémy-lès-Chevreuse",78575,"railStation",2.07071170221239,48.7028263930032
+65663,"Champ de Courses d'Enghien","Soisy-sous-Montmorency",95598,"railStation",2.29047977255905,48.9801540818797
+62003,"Le Mée","Le Mée-sur-Seine",77285,"railStation",2.62466641199981,48.5396974813973
+63523,"Jouy-en-Josas","Jouy-en-Josas",78322,"railStation",2.16316433901968,48.7646206631775
+67604,"Marles-en-Brie","La Houssaye-en-Brie",77229,"railStation",2.86827275448904,48.7343093760369
+71630,"Fontenay-sous-Bois","Fontenay-sous-Bois",94033,"railStation",2.46401104928006,48.8436335433411
+73766,"Malakoff - Plateau de Vanves","Malakoff",92046,"metroStation",2.29886291886453,48.8225436691261
+72998,"La Varenne - Chennevières","Saint-Maur-des-Fossés",94068,"railStation",2.5135474342695,48.7947307418277
+69647,"Fontaine Michalon","Antony",92002,"railStation",2.2963789477317,48.7441900244107
+63175,"Palaiseau","Palaiseau",91477,"railStation",2.24700950090058,48.7169140056319
+73098,"Les Boullereaux Champigny","Champigny-sur-Marne",94017,"railStation",2.51104597581409,48.8248766022608
+63594,"Petit Jouy Les Loges","Jouy-en-Josas",78322,"railStation",2.14643519554003,48.770924313407
+61976,"Ponthierry - Pringy","Saint-Fargeau-Ponthierry",77407,"railStation",2.54623469217013,48.5346022947338
+66334,"Thun le Paradis","Meulan-en-Yvelines",78401,"railStation",1.91969868146703,49.0066508721221
+63426,"La Verrière","La Verrière",78644,"railStation",1.94367214060001,48.7553614490986
+60124,"Villabé","Villabé",91659,"railStation",2.46102903007898,48.593069252601
+422776,"Essonnes Robinson","Corbeil-Essonnes",91174,"railStation",2.46338019867422,48.6057993785381
+65752,"Cernay","Ermont",95219,"railStation",2.25696446725575,48.9851308844547
+67176,"Viarmes","Viarmes",95652,"railStation",2.36835757163607,49.1168075029825
+65931,"Mantes-la-Jolie","Mantes-la-Ville",78362,"railStation",1.70341748088804,48.989049749762
+59882,"Saint-Chéron","Saint-Chéron",91540,"railStation",2.12572937467938,48.5513076226058
+65988,"Juziers","Juziers",78327,"railStation",1.8451615505133,48.9923684017045
+66803,"Saint-Ouen-l'Aumône","Saint-Ouen-l'Aumône",95572,"railStation",2.10637404879216,49.045144559416
+64195,"Plaisir - Les Clayes","Plaisir",78490,"railStation",1.95976553776009,48.8304448852035
+71795,"Rue Saint-Maur","Paris 11e",75111,"metroStation",2.3799673066,48.8642183266364
+67027,"Auvers-sur-Oise","Auvers-sur-Oise",95039,"railStation",2.17436707224231,49.0704670968056
+61767,"Fontaine-le-Port","Fontaine-le-Port",77188,"railStation",2.75065565652666,48.4871507273244
+61763,"Chartrettes","Chartrettes",77096,"railStation",2.69531919784626,48.4871566205321
+69072,"Nanteuil - Saâcy","Saâcy-sur-Marne",77397,"railStation",3.21975604796507,48.9739040549409
+62351,"Mormant","Mormant",77317,"railStation",2.88806919600935,48.6140891493427
+64674,"Maule","Maule",78380,"railStation",1.85712136067623,48.9096359712753
+60454,"Gazeran","Gazeran",78269,"railStation",1.77255325470256,48.6249979441121
+73627,"Grand Bourg","Ris-Orangis",91521,"railStation",2.4344728071399,48.6487526995335
+64194,"Tacoignières - Richebourg","Tacoignières",78605,"railStation",1.66866870671051,48.829465400181
+67944,"Mouroux","Mouroux",77320,"railStation",3.04285480258938,48.813799214483
+67016,"Chaponval","Auvers-sur-Oise",95039,"railStation",2.14224944870697,49.0694598529
+70515,"Meudon","Meudon",92048,"railStation",2.24287878786482,48.8143595997581
+478860,"Villejuif - Gustave Roussy","Villejuif",94076,"metroStation",2.34887320913161,48.7934163721353
+70393,"Saint-Maur - Créteil","Saint-Maur-des-Fossés",94068,"railStation",2.47222172866168,48.8065172241482
+73163,"Noisy - Champs","Champs-sur-Marne",77083,"railStation",2.58159273085355,48.8429603943101
+461505,"Châtillon - Montrouge","Bagneux",92007,"metroStation",2.30267265263378,48.8106220716734
+70263,"Arcueil - Cachan","Cachan",94016,"railStation",2.32827027316742,48.7981681110579
+72787,"Pierrefitte - Stains","Saint-Denis",93066,"railStation",2.36998744006125,48.9624240570868
+72037,"Bondy","Bondy",93010,"railStation",2.47975840255777,48.8945421979102
+60450,"Évry - Courcouronnes","Evry-Courcouronnes",91228,"railStation",2.42780377368147,48.6255043703274
+73596,"Aéroport CDG 1 (Terminal 3)","Tremblay-en-France",93073,"railStation",2.56016432975158,49.0103289294422
+65582,"Garges - Sarcelles","Garges-lès-Gonesse",95268,"railStation",2.39038875924434,48.9765938432364
+72064,"Porte de la Chapelle","Paris 18e",75118,"metroStation",2.35917472567173,48.8989668385775
+72078,"Porte de Saint-Ouen","Paris 18e",75118,"metroStation",2.32925060955374,48.8976788343431
+72013,"Crimée","Paris 19e",75119,"metroStation",2.37703173677281,48.8908412923554
+72024,"Église de Pantin","Pantin",93055,"metroStation",2.41347079990903,48.8934624692035
+72126,"Saint-Ouen","Clichy",92024,"railStation",2.3206691964598,48.9040875681153
+72203,"Gabriel Péri","Asnières-sur-Seine",92004,"metroStation",2.29406185027707,48.9165870374668
+73661,"Brochant","Paris 17e",75117,"metroStation",2.31940575327004,48.8911661483202
+73696,"La Courneuve - 8 Mai 1945","La Courneuve",93027,"metroStation",2.40992437161027,48.9199655530131
+71030,"Alésia","Paris 14e",75114,"metroStation",2.32682522899519,48.827857792839
+71056,"Denfert-Rochereau","Paris 14e",75114,"railStation",2.33280893703549,48.8339531036346
+71063,"Campo-Formio","Paris 13e",75113,"metroStation",2.35869699423364,48.8358754586349
+73653,"Mouton-Duvernet","Paris 14e",75114,"metroStation",2.32976599489425,48.8311570291931
+71139,"Gare Montparnasse","Paris 15e",75115,"railStation",2.31934305579377,48.8406674732357
+71135,"Gare d'Austerlitz","Paris 13e",75113,"railStation",2.36683355531035,48.8423492582416
+71159,"Duroc","Paris 7e",75107,"metroStation",2.31591884957999,48.8472222977931
+72491,"Aimé Césaire","Aubervilliers",93001,"metroStation",2.37775101919568,48.9082557469072
+71170,"Vaneau","Paris 7e",75107,"metroStation",2.32138865622217,48.8488992790767
+71184,"Saint-Placide","Paris 6e",75106,"metroStation",2.32663589971381,48.8467344860915
+72421,"Pantin","Pantin",93055,"railStation",2.40113641982512,48.8974393461401
+71269,"Musée d'Orsay","Paris 7e",75107,"railStation",2.3255033140318,48.860542216009
+72598,"La Courneuve - Aubervilliers","La Courneuve",93027,"railStation",2.38490952757732,48.9235987984552
+71270,"Solférino","Paris 7e",75107,"metroStation",2.32323764156866,48.85867676056
+71293,"Arts et Métiers","Paris 3e",75103,"metroStation",2.35713238043085,48.865527803206
+73848,"Funiculaire de Montmartre - Gare haute","Paris 18e",75118,"metroStation",2.34314964627282,48.8858038655311
+71313,"Quatre Septembre","Paris 2e",75102,"metroStation",2.33772326739872,48.8696309033947
+71326,"Grands Boulevards","Paris 2e",75102,"metroStation",2.34363451324823,48.8711383839392
+71355,"Trinité - d'Estienne d'Orves","Paris 9e",75109,"metroStation",2.33205850328017,48.8765693080566
+71510,"Marx Dormoy","Paris 18e",75118,"metroStation",2.35957911380117,48.8904884198024
+71403,"Villiers","Paris 17e",75117,"metroStation",2.31557739272669,48.8815214917169
+71407,"Louis Blanc","Paris 10e",75110,"metroStation",2.36525220418961,48.8815703330737
+71426,"Barbès - Rochechouart","Paris 18e",75118,"metroStation",2.34974781805613,48.8837894124785
+71453,"Péreire Levallois","Paris 17e",75117,"railStation",2.29739307485322,48.8851214139883
+71631,"Montgallet","Paris 12e",75112,"metroStation",2.390151340801,48.8442960995858
+71558,"Liberté","Charenton-le-Pont",94018,"metroStation",2.40711828624716,48.8261063224337
+71556,"Simplon","Paris 18e",75118,"metroStation",2.34681131767093,48.8950329763666
+71591,"Porte Dorée","Paris 12e",75112,"metroStation",2.40679352985646,48.8354941042976
+71718,"Val de Fontenay","Fontenay-sous-Bois",94033,"railStation",2.48756947789478,48.8533867593765
+71654,"Reuilly - Diderot","Paris 12e",75112,"metroStation",2.38623394306998,48.84718098845
+71673,"Nation","Paris 11e",75111,"railStation",2.39632588637139,48.8488331860748
+71694,"Rue des Boulets","Paris 11e",75111,"metroStation",2.38955535408001,48.8521354317031
+71803,"Oberkampf","Paris 11e",75111,"metroStation",2.36955290984481,48.8642268732371
+71853,"Belleville","Paris 20e",75120,"metroStation",2.37706524100127,48.8720814708028
+71864,"Pyrénées","Paris 19e",75119,"metroStation",2.38499132235661,48.8739571000422
+71868,"Jourdain","Paris 20e",75120,"metroStation",2.38934955567758,48.8743481389651
+71947,"Romainville - Carnot","Romainville",93063,"metroStation",2.44093845129728,48.8833955926571
+71909,"Mairie des Lilas","Les Lilas",93045,"metroStation",2.41605381078657,48.879616554367
+474149,"Château Landon","Paris 10e",75110,"metroStation",2.36257526987277,48.8796944959701
+65399,"Cormeilles-en-Parisis","Cormeilles-en-Parisis",95176,"railStation",2.19363768955768,48.9682563478395
+70902,"Rueil-Malmaison","Rueil-Malmaison",92063,"railStation",2.17176267037096,48.8872591238046
+70445,"Hôpital Bicêtre","Le Kremlin-Bicêtre",94043,"metroStation",2.35009081997822,48.8104125756359
+71088,"Raspail","Paris 14e",75114,"metroStation",2.33064895371269,48.8387796435205
+71006,"Porte de Vanves","Paris 14e",75114,"metroStation",2.30543675632404,48.8269979953865
+70596,"Porte d'Italie","Paris 13e",75113,"metroStation",2.35990163067014,48.8187668233125
+71162,"Mirabeau","Paris 16e",75116,"metroStation",2.27355101925991,48.847341281074
+71217,"Pont Marie (Cité des Arts)","Paris 4e",75104,"metroStation",2.35637774574444,48.8537872520547
+74002,"Pont du Garigliano - Hôpital Européen G. Pompidou","Paris 15e",75115,"railStation",2.27060817606219,48.8385365278995
+69884,"Pointe du Lac","Créteil",94028,"metroStation",2.46435536067026,48.7690313584244
+412687,"Pernety","Paris 14e",75114,"metroStation",2.3192371259899,48.8331301479452
+70248,"Villejuif Paul Vaillant-Couturier","Villejuif",94076,"metroStation",2.36765140424102,48.7962783613467
+70488,"Mairie d'Ivry","Ivry-sur-Seine",94041,"metroStation",2.38409909483233,48.811051302022
+73641,"Falguière","Paris 15e",75115,"metroStation",2.31738651771069,48.8454499423891
+70358,"Maisons-Alfort - Les Juilliottes","Maisons-Alfort",94046,"metroStation",2.4448432556378,48.8036321026141
+70452,"Le Kremlin-Bicêtre","Le Kremlin-Bicêtre",94043,"metroStation",2.36218344915433,48.8103697761171
+70940,"Nanterre - Ville","Nanterre",92050,"railStation",2.19459898848749,48.8956258788727
+71150,"Javel","Paris 15e",75115,"railStation",2.2776523650501,48.8463858048234
+71294,"Iéna","Paris 16e",75116,"metroStation",2.29412484920073,48.8646601474077
+71026,"Glacière","Paris 13e",75113,"metroStation",2.34386878849093,48.8308934672617
+64918,"Sartrouville","Sartrouville",78586,"railStation",2.1580339929224,48.9375886011214
+71166,"Église d'Auteuil","Paris 16e",75116,"metroStation",2.2697574884025,48.8477139078989
+71376,"Courcelles","Paris 8e",75108,"metroStation",2.30320036646136,48.879156786548
+73689,"Chaussée d'Antin - La Fayette","Paris 9e",75109,"metroStation",2.33321375985279,48.8736618935815
+70648,"Charenton - Écoles","Charenton-le-Pont",94018,"metroStation",2.41419951861389,48.8214195156945
+70033,"Bourg-la-Reine","Bourg-la-Reine",92014,"railStation",2.31253918181255,48.7800904840046
+67897,"Émerainville - Pontault-Combault","Pontault-Combault",77373,"railStation",2.61765663508875,48.8061804664829
+66535,"Goussainville","Goussainville",95280,"railStation",2.4625472033789,49.0238872522917
+63134,"Athis-Mons","Athis-Mons",91027,"railStation",2.40296781548665,48.7127502653396
+60785,"Sainte-Geneviève-des-Bois","Sainte-Geneviève-des-Bois",91549,"railStation",2.31409744645992,48.6532478645658
+66696,"Cergy Préfecture","Cergy",95127,"railStation",2.08012164461599,49.0359900659161
+60536,"Saint-Michel-sur-Orge","Saint-Michel-sur-Orge",91570,"railStation",2.30654970336185,48.6357804638812
+60247,"Brétigny","Brétigny-sur-Orge",91103,"railStation",2.30197965342241,48.6070135143094
+63880,"Versailles Chantiers","Versailles",78646,"railStation",2.13541218964676,48.7956334256337
+73603,"L'Étang-la-Ville","L'Étang-la-Ville",78224,"railStation",2.07688391932497,48.868092250356
+70686,"Sèvres - Ville-d'Avray","Sèvres",92072,"railStation",2.2003510716539,48.8266113130538
+66858,"Cergy Saint-Christophe","Cergy",95127,"railStation",2.03436111239318,49.0498297117447
+69625,"Villeneuve-le-Roi","Villeneuve-le-Roi",94077,"railStation",2.42504137051555,48.7398690907409
+478855,"Étampes","Étampes",91223,"railStation",2.1599474853094,48.4369212829014
+61943,"Boissise-le-Roi","Boissise-le-Roi",77040,"railStation",2.57213378266148,48.5295796963624
+69254,"Dammartin - Juilly - Saint-Mard","Saint-Mard",77420,"railStation",2.69903957621986,49.032463906946
+68123,"Lognes","Lognes",77258,"railStation",2.63327342011436,48.8391818675259
+490784,"Saint-Denis - Pleyel","Saint-Denis",93066,"metroStation",2.34500471082774,48.9172091205976
+74041,"Front Populaire","Saint-Denis",93066,"metroStation",2.36564350156231,48.9065375130494
+71158,"Avenue Émile Zola","Paris 15e",75115,"metroStation",2.29403718547862,48.8469872560217
+73794,"Les Halles","Paris 1er",75101,"metroStation",2.34592147303604,48.8627240554354
+73491,"Sevran - Beaudottes","Sevran",93071,"railStation",2.5239977897132,48.9473793154234
+68419,"Vaires - Torcy","Vaires-sur-Marne",77479,"railStation",2.63887927286359,48.875648751804
+69662,"Les Saules","Orly",94054,"railStation",2.41690896041618,48.745990781525
+73650,"Bel-Air","Paris 12e",75112,"metroStation",2.4010020333159,48.8415449244649
+73651,"Chevaleret","Paris 13e",75113,"metroStation",2.36770093657694,48.8348711353498
+65441,"Sannois","Sannois",95582,"railStation",2.26338942537675,48.9704406300583
+72323,"Saint-Denis","Saint-Denis",93066,"railStation",2.34524527637993,48.9349625158698
+71423,"Wagram","Paris 17e",75117,"metroStation",2.30398788118542,48.8834871725014
+62596,"Boussy-Saint-Antoine","Boussy-Saint-Antoine",91097,"railStation",2.53253080386781,48.6815322321265
+68266,"Val d'Europe","Serris",77449,"railStation",2.77316790688982,48.8550244339932
+67625,"Tournan","Tournan-en-Brie",77470,"railStation",2.75925687472696,48.7391850434642
+67180,"Seugy","Seugy",95594,"railStation",2.40080790839071,49.1191314199232
+65669,"Ermont - Eaubonne","Ermont",95219,"railStation",2.2707493528442,48.9803505000499
+488087,"Nanterre-La-Folie","Nanterre",92050,"railStation",2.22698118625768,48.8982854649939
+73266,"Le Chénay Gagny","Gagny",93032,"railStation",2.55264997466685,48.8765536661371
+73297,"Le Raincy - Villemomble - Montfermeil","Villemomble",93077,"railStation",2.51180438620715,48.8893442218673
+63404,"Bièvres","Bièvres",91064,"railStation",2.21530757460487,48.7515009482683
+73731,"Saint-Cyr","Saint-Cyr-l'École",78545,"railStation",2.07334602881827,48.7995125532315
+64514,"Le Vésinet - Centre","Le Vésinet",78650,"railStation",2.13456872361903,48.8899639149465
+64483,"Chatou - Croissy","Chatou",78146,"railStation",2.15525607515188,48.8850483227603
+66557,"Taverny","Taverny",95607,"railStation",2.22179287984221,49.0254456820328
+67072,"Villaines","Villaines-sous-Bois",95660,"railStation",2.35184147626943,49.0792971319988
+66934,"Méry-sur-Oise","Méry-sur-Oise",95394,"railStation",2.19020261594801,49.0581210115777
+66338,"Vaux-sur-Seine","Vaux-sur-Seine",78638,"railStation",1.96328341284,49.0070082865804
+65190,"Achères Grand Cormier","Saint-Germain-en-Laye",78551,"railStation",2.09285605177475,48.9552969871095
+62172,"Saint-Fargeau","Saint-Fargeau-Ponthierry",77407,"railStation",2.54247553393632,48.5649124312563
+66816,"Pontoise","Pontoise",95500,"railStation",2.09578607515973,49.0467288804528
+65668,"Issou - Porcheville","Issou",78314,"railStation",1.78472314953153,48.9792439195858
+61094,"Souppes - Château-Landon","Souppes-sur-Loing",77458,"railStation",2.73509151492808,48.1816657985493
+61537,"Champagne-sur-Seine","Champagne-sur-Seine",77079,"railStation",2.7989914487888,48.4069052542248
+61658,"Héricy","Héricy",77226,"railStation",2.76020761320219,48.4432239441165
+67325,"Bruyères-sur-Oise","Bruyères-sur-Oise",95116,"railStation",2.32559075907764,49.154895680017
+66659,"Saint-Ouen-l'Aumône Liesse","Saint-Ouen-l'Aumône",95572,"railStation",2.12812223185216,49.0338482933058
+72648,"Le Blanc-Mesnil","Le Blanc-Mesnil",93007,"railStation",2.47654032223649,48.9324514071159
+67352,"Chars","Chars",95142,"railStation",1.93686604574216,49.1629969063434
+74265,"Sceaux","Sceaux",92071,"railStation",2.2989936497384,48.7814148672776
+67056,"Boissy-l'Aillerie","Boissy-l'Aillerie",95078,"railStation",2.02668800619367,49.0752695624244
+67917,"Faremoutiers - Pommeuse","Pommeuse",77371,"railStation",2.99362760422394,48.8082936634597
+64025,"Garancières - La Queue","Garancières",78265,"railStation",1.76457740508186,48.810544618587
+63923,"Viroflay Rive Gauche","Viroflay",78686,"railStation",2.17146063348079,48.8008175765939
+67805,"Mortcerf","Mortcerf",77318,"railStation",2.90771567330376,48.7892275896157
+73688,"Haussmann Saint-Lazare","Paris 9e",75109,"railStation",2.32864289348179,48.8749943468783
+71041,"Saint-Jacques","Paris 14e",75114,"metroStation",2.33711396182129,48.832879807398
+64572,"Mareil-sur-Mauldre","Mareil-sur-Mauldre",78368,"railStation",1.87184881718776,48.8930202056754
+60006,"Le Plessis Chenet","Le Coudray-Montceaux",91179,"railStation",2.47951585385671,48.5735862863822
+70143,"Villejuif - Louis Aragon","Villejuif",94076,"metroStation",2.36650388462824,48.7876380290341
+70269,"Créteil - L'Échat","Créteil",94028,"metroStation",2.44872264156054,48.7959962618229
+70505,"Clamart","Clamart",92023,"railStation",2.27267869543976,48.8141578571567
+72168,"Mairie de Saint-Ouen","Saint-Ouen",93070,"metroStation",2.33428500306897,48.9125186138956
+425779,"Les Sablons","Neuilly-sur-Seine",92051,"metroStation",2.27155561820798,48.8799307111998
+72396,"Villetaneuse - Université","Villetaneuse",93079,"onstreetTram",2.34206181458339,48.9600259266669
+72641,"Le Bourget","Le Bourget",93013,"railStation",2.42556304411992,48.9310398456094
+72383,"Épinay-sur-Seine","Épinay-sur-Seine",93031,"railStation",2.30154673340267,48.9546709229152
+68311,"Villiers Montbarbin","Crécy-la-Chapelle",77142,"railStation",2.88403101034234,48.8631871789789
+68293,"Crécy-la-Chapelle","Crécy-la-Chapelle",77142,"railStation",2.90542432513045,48.8593749032179
+71475,"Pont Cardinet","Paris 17e",75117,"railStation",2.31445460770061,48.8880891834849
+68916,"Villeparisis - Mitry-le-Neuf","Mitry-Mory",77294,"railStation",2.60291905390053,48.9535118572065
+478885,"Le Peletier","Paris 9e",75109,"metroStation",2.33963603336456,48.8746777740935
+72031,"Corentin Cariou","Paris 19e",75119,"metroStation",2.38211148311541,48.8949055535683
+71091,"Vaugirard","Paris 15e",75115,"metroStation",2.30088413703337,48.8404261121417
+71033,"Place d'Italie","Paris 13e",75113,"metroStation",2.3558647102521,48.8313454054687
+71073,"Balard","Paris 15e",75115,"metroStation",2.27810303319602,48.8364774595103
+73617,"Europe","Paris 8e",75108,"metroStation",2.32289442762658,48.8787931468904
+73635,"Bourse","Paris 2e",75102,"metroStation",2.34076113305293,48.8687303448662
+73633,"Strasbourg - Saint-Denis","Paris 2e",75102,"metroStation",2.35301044123962,48.869237862369
+73647,"Charonne","Paris 11e",75111,"metroStation",2.38557439005593,48.8545792762374
+71167,"Cambronne","Paris 15e",75115,"metroStation",2.30169827207382,48.8477966763172
+71117,"Vavin","Paris 14e",75114,"metroStation",2.32926016522359,48.8418836722709
+71113,"Volontaires","Paris 15e",75115,"metroStation",2.30805042782953,48.8414930593471
+71242,"La Tour-Maubourg","Paris 7e",75107,"metroStation",2.30984219421198,48.8574400873097
+71285,"Trocadéro","Paris 16e",75116,"metroStation",2.28721672113535,48.8634410534725
+72524,"Mairie d'Aubervilliers","Aubervilliers",93001,"metroStation",2.38058591232956,48.9142238313789
+71203,"Sèvres - Babylone","Paris 7e",75107,"metroStation",2.32695516856896,48.8515568500842
+71223,"Cité","Paris 4e",75104,"metroStation",2.34694108859433,48.8553279757195
+71318,"Franklin D. Roosevelt","Paris 8e",75108,"metroStation",2.30995969607625,48.8691502994974
+71337,"Opéra","Paris 9e",75109,"metroStation",2.33200396593495,48.8712539101361
+71492,"Lamarck - Caulaincourt","Paris 18e",75118,"metroStation",2.33967911122139,48.88956194944
+71420,"Blanche","Paris 9e",75109,"metroStation",2.33261020646014,48.883524236584
+71614,"Daumesnil","Paris 12e",75112,"metroStation",2.39542614104957,48.839466333169
+71595,"Michel Bizot","Paris 12e",75112,"metroStation",2.4026768436533,48.8368856170721
+71710,"Porte de Montreuil","Paris 20e",75120,"metroStation",2.4109486042794,48.8535916877261
+71750,"Voltaire","Paris 11e",75111,"metroStation",2.37987599849165,48.8581472753369
+71647,"Saint-Mandé","Saint-Mandé",94067,"metroStation",2.41879994846673,48.8461384902948
+71663,"Porte de Vincennes","Paris 12e",75112,"metroStation",2.40919539979096,48.8471526835166
+71799,"Porte de Bagnolet","Paris 20e",75120,"metroStation",2.40920893830987,48.8639885244356
+71911,"Pré-Saint-Gervais","Paris 19e",75119,"metroStation",2.39845034521707,48.8796463084003
+71906,"Botzaris","Paris 19e",75119,"metroStation",2.38926197340035,48.8794918671091
+71893,"Colonel Fabien","Paris 10e",75110,"metroStation",2.37050684618868,48.8777849148785
+490783,"Coteaux Beauclair","Rosny-sous-Bois",93064,"metroStation",2.46837424601657,48.8820816475786
+65485,"Enghien-les-Bains","Enghien-les-Bains",95210,"railStation",2.3069020649374,48.972921151133
+482368,"Havre - Caumartin","Paris 9e",75109,"metroStation",2.32714785062331,48.8735739902316
+69813,"La Croix de Berny","Antony",92002,"railStation",2.30429822618355,48.7622611703802
+463850,"Trappes","Trappes",78621,"railStation",2.00623403432573,48.7747062820646
+73097,"Villiers-sur-Marne - Le Plessis-Trévise","Villiers-sur-Marne",94079,"railStation",2.54318926513027,48.823528752652
+69671,"Villeneuve Triage","Villeneuve-Saint-Georges",94078,"railStation",2.43793671477262,48.7458397805131
+71315,"Victor Hugo","Paris 16e",75116,"metroStation",2.28526278847095,48.8697428346672
+71286,"Avenue Henri Martin","Paris 16e",75116,"railStation",2.2727223839241,48.8647298595479
+70426,"Maisons-Alfort - Stade","Maisons-Alfort",94046,"metroStation",2.43510605479502,48.8088658697771
+70721,"Boulogne Pont de Saint-Cloud","Boulogne-Billancourt",92012,"metroStation",2.22838044373832,48.8406909073047
+73788,"Pyramides","Paris 1er",75101,"metroStation",2.33416631960948,48.8663375586274
+71169,"Porte d'Auteuil","Paris 16e",75116,"metroStation",2.25887164960532,48.8475570321394
+69677,"Thiais - Orly (Pont de Rungis)","Thiais",94073,"railStation",2.37167215188651,48.7472813397069
+71292,"Rue de la Pompe","Paris 16e",75116,"metroStation",2.27820243215113,48.8647180677267
+70537,"Pierre et Marie Curie","Ivry-sur-Seine",94041,"metroStation",2.37659645822882,48.8155632969101
+71054,"Marcel Sembat","Boulogne-Billancourt",92012,"metroStation",2.2434967637251,48.8337183497664
+73625,"Maisons-Alfort - Alfortville","Maisons-Alfort",94046,"railStation",2.42718023855554,48.8015071547366
+71229,"Boulainvilliers","Paris 16e",75116,"railStation",2.27481396225966,48.8564684800435
+70359,"Le Parc de Saint-Maur","Saint-Maur-des-Fossés",94068,"railStation",2.48601831793334,48.8047785780279
+71147,"Boulogne Jean Jaurès","Boulogne-Billancourt",92012,"metroStation",2.23851048808524,48.8430492269484
+424396,"Ivry-sur-Seine","Ivry-sur-Seine",94041,"railStation",2.3903713856124,48.8138355630226
+70584,"Vanves - Malakoff","Malakoff",92046,"railStation",2.29393034018426,48.8186652745436
+69503,"Chaville Rive Droite","Chaville",92022,"railStation",2.18785246487833,48.8122266507348
+71137,"Félix Faure","Paris 15e",75115,"metroStation",2.29256517744349,48.8429943678415
+71013,"Corvisart","Paris 13e",75113,"metroStation",2.34904521409071,48.829815525033
+69852,"Choisy-le-Roi","Choisy-le-Roi",94022,"railStation",2.41039858412672,48.7648917367032
+73753,"Chevilly-Larue (Marché International)","Chevilly-Larue",94021,"metroStation",2.36703766888317,48.7593452266412
+68407,"Chelles - Gournay","Chelles",77108,"railStation",2.58346424133329,48.8747493030851
+73844,"Champ de Mars Tour Eiffel","Paris 15e",75115,"railStation",2.29066021158282,48.856815284416
+71153,"Cardinal Lemoine","Paris 5e",75105,"metroStation",2.35146705756639,48.8464759493045
+412992,"Boucicaut","Paris 15e",75115,"metroStation",2.2880810619813,48.8410880848717
+63284,"Aéroport d’Orly (Terminaux 1-2-3)","Paray-Vieille-Poste",91479,"railStation",2.36105733069371,48.7288943327022
+64301,"Bougival","La Celle-Saint-Cloud",78126,"railStation",2.13170182899515,48.8541485236953
+68129,"Torcy","Torcy",77468,"railStation",2.65492359450067,48.8390394325306
+69300,"Louvres","Louvres",95351,"railStation",2.50059373230469,49.048635349844
+68963,"Meaux","Meaux",77284,"railStation",2.87370368257878,48.956845552348
+67177,"Luzarches","Luzarches",95352,"railStation",2.42119428172284,49.1176038217504
+72177,"Les Vallées","Colombes",92025,"railStation",2.25719370240308,48.9136481987156
+72132,"Asnières-sur-Seine","Asnières-sur-Seine",92004,"railStation",2.28364164010961,48.906335967555
+65048,"Maisons-Laffitte","Maisons-Laffitte",78358,"railStation",2.14431732929401,48.9457380744061
+64883,"Poissy","Poissy",78498,"railStation",2.04063992348829,48.932920269022
+61961,"Sainte-Colombe Septveilles","Sainte-Colombe",77404,"railStation",3.25497609182006,48.5293565523905
+66491,"Pierrelaye","Pierrelaye",95488,"railStation",2.15341262959432,49.0193987631868
+66798,"Frépillon","Frépillon",95256,"railStation",2.19940043863252,49.0463851073709
+60542,"Orangis Bois de l'Épine","Ris-Orangis",91521,"railStation",2.40799053836021,48.6365166339393
+59678,"Étréchy","Étréchy",91226,"railStation",2.19456622904162,48.493876045288
+66095,"Conflans-Sainte-Honorine","Conflans-Sainte-Honorine",78172,"railStation",2.09824928042252,48.9970732842986
+60915,"Épinay-sur-Orge","Épinay-sur-Orge",91216,"railStation",2.33328576923505,48.6699076567696
+71930,"Danube","Paris 19e",75119,"metroStation",2.39351554111876,48.8818877166035
+67658,"Gretz-Armainvilliers","Gretz-Armainvilliers",77215,"railStation",2.72806838505823,48.7458726959358
+72211,"La Plaine Stade de France","Saint-Denis",93066,"railStation",2.36174874784956,48.9182077841804
+72358,"Saint-Denis - Université","Saint-Denis",93066,"metroStation",2.3645055251189,48.9461093592655
+69554,"Ablon","Ablon-sur-Seine",94001,"railStation",2.41926215073018,48.7251711934254
+63071,"Vigneux-sur-Seine","Vigneux-sur-Seine",91657,"railStation",2.41423177708585,48.7082188445357
+65490,"Aubergenville Élisabethville","Aubergenville",78029,"railStation",1.84811455200994,48.9719733982098
+62892,"Orsay - Ville","Orsay",91471,"railStation",2.18199389412796,48.6978036738923
+62412,"Lieusaint - Moissy","Lieusaint",77251,"railStation",2.56875060382078,48.6280590061383
+66533,"Écouen - Ézanville","Ézanville",95229,"railStation",2.36283811135425,49.0231477414421
+61826,"Livry-sur-Seine","Livry-sur-Seine",77255,"railStation",2.67915416046811,48.5103777123182
+73721,"Versailles Château Rive Gauche","Versailles",78646,"railStation",2.12901364407556,48.7997153166965
+62176,"Cesson","Cesson",77067,"railStation",2.59418007672895,48.5650280755654
+68105,"Bussy-Saint-Georges","Bussy-Saint-Georges",77058,"railStation",2.71062046291526,48.8365070969768
+61850,"Vosves","Dammarie-les-Lys",77152,"railStation",2.59624974281655,48.5145239834745
+69487,"Chaville - Vélizy","Viroflay",78686,"railStation",2.18466259092766,48.7993703633855
+71485,"Esplanade de la Défense","Puteaux",92062,"metroStation",2.25040780445899,48.8874445500002
+71212,"Avenue du Président Kennedy Maison de Radio France","Paris 16e",75116,"railStation",2.28055515054955,48.8532744348573
+69622,"Les Baconnets","Antony",92002,"railStation",2.28848421183336,48.7396909670101
+59565,"Boutigny","Boutigny-sur-Essonne",91099,"railStation",2.37676127717996,48.4348033675745
+64145,"Villepreux - Les Clayes","Les Clayes-sous-Bois",78165,"railStation",1.99208121714552,48.8233193893597
+63812,"Saint-Quentin en Yvelines - Montigny-le-Bretonneux","Montigny-le-Bretonneux",78423,"railStation",2.04533086675612,48.787374523254
+71232,"Varenne","Paris 7e",75107,"metroStation",2.31500797764837,48.8563905440231
+59470,"Maisse","Maisse",91359,"railStation",2.39320847152493,48.3932155261522
+63999,"Fontenay-le-Fleury","Fontenay-le-Fleury",78242,"railStation",2.0403077750597,48.8073736939474
+67000,"Montsoult - Maffliers","Montsoult",95430,"railStation",2.32262416799513,49.0662419008883
+67172,"L'Isle-Adam - Parmain","Parmain",95480,"railStation",2.20972808157964,49.1146830734791
+66654,"Domont","Domont",95199,"railStation",2.33840405747523,49.0328349551598
+67227,"Nointel - Mours","Nointel",95452,"railStation",2.28044363660585,49.1327138953313
+66321,"Meulan - Hardricourt","Hardricourt",78299,"railStation",1.9013685722918,49.0053244052804
+65443,"Chanteloup-les-Vignes","Chanteloup-les-Vignes",78138,"railStation",2.0276113775078,48.9705143733044
+66731,"Saint-Ouen-l'Aumône Quartier de l'Église","Saint-Ouen-l'Aumône",95572,"railStation",2.1034692105538,49.0390891219094
+62951,"Courcelle-sur-Yvette","Gif-sur-Yvette",91272,"railStation",2.09822392338474,48.7008607494126
+64945,"Nézel - Aulnay","Nézel",78451,"railStation",1.84072820482758,48.9387167140001
+65326,"Épône - Mézières","Épône",78217,"railStation",1.80893515644376,48.9630650401773
+63029,"Lozère","Palaiseau",91477,"railStation",2.21214646249361,48.705886154923
+60028,"Breuillet - Bruyères-le-Châtel","Breuillet",91105,"railStation",2.19183274856157,48.5773325970174
+66952,"Pont Petit","Saint-Ouen-l'Aumône",95572,"railStation",2.12952297013141,49.0604212966883
+60052,"Égly","Égly",91207,"railStation",2.22250158298912,48.5826015584279
+61327,"Montigny-sur-Loing","Montigny-sur-Loing",77312,"railStation",2.73853552111779,48.3366299333491
+61858,"Longueville","Longueville",77260,"railStation",3.25032205540027,48.5133898853425
+61412,"La Grande-Paroisse","La Grande-Paroisse",77210,"railStation",2.89688890586004,48.3788532149627
+66795,"Bouffémont - Moisselles","Bouffémont",95091,"railStation",2.32270795228939,49.04514744439
+62168,"Nangis","Nangis",77327,"railStation",3.0122239989443,48.5614827381739
+62825,"La Hacquinière","Bures-sur-Yvette",91122,"railStation",2.15161058164001,48.6952977168668
+63955,"Montfort-l'Amaury - Méré","Méré",78389,"railStation",1.81563548369349,48.8026334084044
+64338,"Beynes","Beynes",78062,"railStation",1.87553812599681,48.8598761909991
+67107,"Valmondois","Butry-sur-Oise",95120,"railStation",2.20248577325582,49.0913021089476
+67924,"Guérard - La Celle-sur-Morin","Guérard",77219,"railStation",2.95556796192934,48.8109656655231
+478733,"Magenta","Paris 10e",75110,"railStation",2.35868913385789,48.8808068989981
+70064,"Les Ardoines","Vitry-sur-Seine",94081,"railStation",2.40849113362945,48.7831403704169
+73624,"Le Vert de Maisons","Maisons-Alfort",94046,"railStation",2.43360091325324,48.7894768918747
+483315,"Bagneux - Lucie Aubrac","Bagneux",92007,"metroStation",2.31795201145025,48.8032812211787
+426093,"Dugny - La Courneuve","La Courneuve",93027,"onstreetTram",2.41165894168409,48.9439669802918
+68505,"Couilly - Saint-Germain - Quincy","Saint-Germain-sur-Morin",77413,"railStation",2.85385137859189,48.8831547619904
+68653,"Esbly","Esbly",77171,"railStation",2.81068923148587,48.9032114950151
+65562,"Deuil - Montmagny","Deuil-la-Barre",95197,"railStation",2.33746813297741,48.9754319490044
+71517,"La Défense","Puteaux",92062,"railStation",2.23960055290598,48.891612275912
+73699,"Aéroport CDG (Terminal 2) - TGV","Tremblay-en-France",93073,"railStation",2.56989587521357,49.0038539197216
+72039,"Bobigny - Pantin - Raymond Queneau","Pantin",93055,"metroStation",2.42625709744482,48.8953320333348
+73439,"Sevran - Livry","Sevran",93071,"railStation",2.53446935001028,48.9351993992039
+72217,"Carrefour Pleyel","Saint-Denis",93066,"metroStation",2.34343409294199,48.91948474931
+72286,"Asnières - Gennevilliers - Les Courtilles","Asnières-sur-Seine",92004,"metroStation",2.28364877377119,48.9305993198332
+73648,"Richard-Lenoir","Paris 11e",75111,"metroStation",2.37160749323375,48.8588865737689
+72326,"Basilique de Saint-Denis","Saint-Denis",93066,"metroStation",2.3600075327246,48.9377401089054
+73798,"Rosa Parks","Paris 19e",75119,"railStation",2.37426009834407,48.8967713382423
+71161,"Luxembourg","Paris 5e",75105,"railStation",2.3403611764537,48.8464871796523
+71290,"Alma - Marceau","Paris 8e",75108,"metroStation",2.30169154560374,48.8645696340164
+71204,"Saint-François-Xavier","Paris 7e",75107,"metroStation",2.31435301406445,48.8512694513119
+71201,"Sully - Morland","Paris 4e",75104,"metroStation",2.3625714482233,48.851041404968
+71227,"Rue du Bac","Paris 7e",75107,"metroStation",2.32579261925499,48.8560920524057
+72652,"Drancy","Drancy",93029,"railStation",2.45510659102292,48.9329044330808
+71320,"Bonne Nouvelle","Paris 2e",75102,"metroStation",2.34793540849941,48.8706222869491
+71334,"Saint-Philippe-du-Roule","Paris 8e",75108,"metroStation",2.31092144602288,48.8727082471304
+71350,"Notre-Dame-de-Lorette","Paris 9e",75109,"metroStation",2.33791669161219,48.8758643955227
+71474,"La Fourche","Paris 17e",75117,"metroStation",2.32539943084228,48.8875128237562
+71607,"Bercy","Paris 12e",75112,"railStation",2.38127533512997,48.8390162445286
+71519,"Anatole France","Levallois-Perret",92044,"metroStation",2.28486439244928,48.8918102123969
+71703,"Maraîchers","Paris 20e",75120,"metroStation",2.40609377211697,48.8526683401528
+71808,"Gambetta","Paris 20e",75120,"metroStation",2.39867340474053,48.8650512351532
+71815,"Ménilmontant","Paris 20e",75120,"metroStation",2.38342625667615,48.8668083120576
+71834,"Couronnes","Paris 11e",75111,"metroStation",2.38057895442052,48.8689520247368
+71828,"Pelleport","Paris 20e",75120,"metroStation",2.40144360935029,48.8683477072357
+71870,"Télégraphe","Paris 20e",75120,"metroStation",2.3984606497151,48.8752126629486
+463564,"Bastille","Paris 4e",75104,"metroStation",2.36872616041076,48.8525849498148
+70427,"Laplace","Arcueil",94003,"railStation",2.33368909688297,48.8087933222319
+71785,"Mairie de Montreuil","Montreuil",93048,"metroStation",2.44240469716845,48.8623491126206
+415852,"Hôtel de Ville","Paris 4e",75104,"metroStation",2.35153159246531,48.8566210270879
+71920,"Bolivar","Paris 19e",75119,"metroStation",2.37393409272074,48.8807796721734
+71972,"Ourcq","Paris 19e",75119,"metroStation",2.38714017451326,48.8871522768432
+70657,"Porte d'Orléans","Paris 14e",75114,"metroStation",2.32556065698121,48.8224184185284
+71989,"Porte de Pantin","Paris 19e",75119,"metroStation",2.39402096146126,48.8888420501384
+71889,"Porte des Lilas","Paris 20e",75120,"metroStation",2.4082281362269,48.8771319538898
+70671,"Mairie d'Issy","Issy-les-Moulineaux",92040,"metroStation",2.27363675483959,48.8245696112467
+474150,"La Muette","Paris 16e",75116,"metroStation",2.27386242666681,48.8582434390982
+65063,"Argenteuil","Argenteuil",95018,"railStation",2.25679952910169,48.9469828141375
+479068,"Étienne Marcel","Paris 1er",75101,"metroStation",2.34994473011516,48.8636453224939
+474152,"Porte Dauphine","Paris 16e",75116,"metroStation",2.27608440131501,48.8709737416241
+70441,"Barbara","Bagneux",92007,"metroStation",2.31763597349553,48.8097460653206
+70412,"Meudon Val Fleury","Meudon",92048,"railStation",2.24113469525588,48.8078728697176
+64589,"Saint-Germain-en-Laye","Saint-Germain-en-Laye",78551,"railStation",2.0951828615987,48.8992688258227
+69633,"Rungis la Fraternelle","Rungis",94065,"railStation",2.3524348503604,48.7411702939148
+71284,"Tuileries","Paris 1er",75101,"metroStation",2.33082455211582,48.8643673399539
+71039,"Plaisance","Paris 14e",75114,"metroStation",2.31429697980053,48.831707897615
+73671,"Monceau","Paris 17e",75117,"metroStation",2.30893718820186,48.8804581043922
+73658,"Michel-Ange - Molitor","Paris 16e",75116,"metroStation",2.26186324260657,48.8451202507622
+71206,"Michel-Ange - Auteuil","Paris 16e",75116,"metroStation",2.26458703910609,48.8481229271967
+71324,"Madeleine","Paris 8e",75108,"metroStation",2.32501356818783,48.8699376282408
+73718,"Chaville Rive Gauche","Chaville",92022,"railStation",2.18885056463256,48.8049662190265
+70172,"Créteil - Université","Créteil",94028,"metroStation",2.45227113474209,48.7899506645928
+71298,"Concorde","Paris 8e",75108,"metroStation",2.32167591960141,48.8655659297416
+71572,"Bibliothèque François Mitterrand","Paris 13e",75113,"railStation",2.37672642738626,48.8297561315942
+73166,"Bry-sur-Marne","Bry-sur-Marne",94015,"railStation",2.52594581315808,48.8444975609424
+59940,"Breuillet Village","Breuillet",91105,"railStation",2.17131903640346,48.5646062389803
+60522,"Évry - Val de Seine","Evry-Courcouronnes",91228,"railStation",2.45180263163361,48.6337309027875
+68918,"La Ferté-sous-Jouarre","La Ferté-sous-Jouarre",77183,"railStation",3.12454704183254,48.9505526878428
+72881,"Boissy-Saint-Léger","Boissy-Saint-Léger",94004,"railStation",2.50557052329433,48.7530465833541
+73605,"Conflans Fin d'Oise","Conflans-Sainte-Honorine",78172,"railStation",2.07466006598021,48.9902031376867
+73604,"Achères Ville","Achères",78005,"railStation",2.07693098777684,48.9700587702478
+73614,"Courbevoie","Courbevoie",92026,"railStation",2.24830216140844,48.8982143414838
+71422,"Puteaux","Puteaux",92062,"railStation",2.23342520068707,48.8830741556311
+70705,"Vaucresson","Vaucresson",92076,"railStation",2.15268339726091,48.8369858472533
+70713,"Garches - Marnes-la-Coquette","Garches",92033,"railStation",2.18653263838853,48.8383450688878
+66436,"Neuville - Université","Neuville-sur-Oise",95450,"railStation",2.07932812029976,49.0144111834361
+60309,"Corbeil-Essonnes","Corbeil-Essonnes",91174,"railStation",2.47289165614577,48.6135688486071
+60981,"Viry-Châtillon","Viry-Châtillon",91687,"railStation",2.38615117005444,48.6760382827903
+60797,"Grigny Centre","Grigny",91286,"railStation",2.39571198418939,48.6537975811439
+59761,"Lardy","Lardy",91330,"railStation",2.25543398972881,48.5206231837568
+59661,"La Ferté-Alais","Baulne",91047,"railStation",2.35157348837802,48.4852197391272
+60987,"Savigny-sur-Orge","Savigny-sur-Orge",91589,"railStation",2.35096282903197,48.6757799652289
+73667,"Louise Michel","Levallois-Perret",92044,"metroStation",2.28812735405081,48.8885740798176
+72225,"Les Grésillons","Gennevilliers",92036,"railStation",2.31423813068025,48.9200586289091
+71034,"Billancourt","Boulogne-Billancourt",92012,"metroStation",2.23819452013134,48.8320388268164
+59948,"Marolles-en-Hurepoix","Marolles-en-Hurepoix",91376,"railStation",2.2905541360542,48.565278093438
+63072,"Montgeron - Crosne","Montgeron",91421,"railStation",2.46197501517374,48.70823682309
+66452,"Saint-Leu-la-Forêt","Saint-Leu-la-Forêt",95563,"railStation",2.24342987055866,49.016654664325
+65305,"Saint-Gratien","Saint-Gratien",95555,"railStation",2.28624142103008,48.9634745980932
+65360,"La Barre Ormesson","Deuil-la-Barre",95197,"railStation",2.31727948331237,48.9669915919275
+62471,"Verneuil-l'Étang","Verneuil-l'Étang",77493,"railStation",2.8250770248988,48.6444343677628
+68494,"Lagny - Thorigny","Thorigny-sur-Marne",77464,"railStation",2.70752634366452,48.8829137104498
+61414,"Montereau","Montereau-Fault-Yonne",77305,"railStation",2.94293993971272,48.3799729365285
+71590,"Nogent-sur-Marne","Nogent-sur-Marne",94052,"railStation",2.47215004690089,48.8351258604519
+69162,"Isles - Armentières - Congis","Isles-les-Meldeuses",77231,"railStation",3.00733865382126,48.9983029744069
+72244,"Colombes","Colombes",92025,"railStation",2.25949291469173,48.9237077212405
+72287,"Le Stade","Colombes",92025,"railStation",2.26063067472885,48.9310350678702
+61410,"Moret - Veneux-les-Sablons","Moret-Loing-et-Orvanne",77316,"railStation",2.79999363231127,48.3778926188474
+60084,"Moulin Galant","Corbeil-Essonnes",91174,"railStation",2.4730792089147,48.5868443681143
+63240,"Les Essarts-le-Roi","Les Essarts-le-Roi",78220,"railStation",1.88939946399505,48.7224599148403
+64199,"Plaisir - Grignon","Plaisir",78490,"railStation",1.94339269435525,48.831677468988
+67292,"Persan - Beaumont","Persan",95487,"railStation",2.27924606618704,49.1478838248317
+67126,"Belloy - Saint-Martin","Belloy-en-France",95056,"railStation",2.36171195547421,49.0980793416577
+64949,"Villennes-sur-Seine","Villennes-sur-Seine",78672,"railStation",1.99931402130927,48.9397049969114
+62139,"Provins","Provins",77379,"railStation",3.30240945631143,48.5556566706671
+463843,"Triel-sur-Seine","Triel-sur-Seine",78624,"railStation",2.00570198125804,48.9811802172283
+65542,"Andrésy","Andrésy",78015,"railStation",2.04727145445449,48.9755283269146
+65749,"Groslay","Groslay",95288,"railStation",2.35319460632573,48.9850498191388
+492980,"Pont de l'Alma","Paris 7e",75107,"railStation",2.30035664576508,48.8624663508424
+62804,"Le Perray","Le Perray-en-Yvelines",78486,"railStation",1.85665633923141,48.6935275706898
+60072,"Arpajon","Arpajon",91021,"railStation",2.24121840285356,48.5858978582324
+65788,"Limay","Limay",78335,"railStation",1.74636175116081,48.9847667215718
+61727,"Bois-le-Roi","Bois-le-Roi",77037,"railStation",2.69040247452515,48.4741085261488
+61318,"Bourron-Marlotte - Grez","Bourron-Marlotte",77048,"railStation",2.6920975308576,48.332712525386
+67169,"Presles - Courcelles","Presles",95504,"railStation",2.28761663623563,49.1132813847537
+65910,"Ermont Halte","Ermont",95219,"railStation",2.26320031413119,48.9905288815181
+62064,"Champbenoist Poigny","Poigny",77368,"railStation",3.2877711320498,48.5451321340248
+61480,"Thomery","Fontainebleau",77186,"railStation",2.76418014030341,48.3956583167462
+62851,"Bures-sur-Yvette","Bures-sur-Yvette",91122,"railStation",2.16382802283015,48.6951591185788
+66977,"Osny","Osny",95476,"railStation",2.05754118072771,49.063106413348
+66520,"Vaucelles","Taverny",95607,"railStation",2.22998855963635,49.0214160419752
+71321,"Avenue Foch","Paris 16e",75116,"railStation",2.27476398723021,48.8698505574667
+66063,"Gros Noyer Saint-Prix","Ermont",95219,"railStation",2.25943990399859,48.9964677376777
+61423,"Saint-Mammès","Saint-Mammès",77419,"railStation",2.81627855357357,48.3823094033493
+70698,"Pont de Sèvres","Boulogne-Billancourt",92012,"metroStation",2.23075402798917,48.8285015898824
+426083,"Stains La Cerisaie","Stains",93072,"onstreetTram",2.39182065078618,48.954623256351
+426280,"Rosny Bois Perrier","Rosny-sous-Bois",93064,"railStation",2.48118078850029,48.8831990256517
+65659,"La Frette - Montigny","La Frette-sur-Seine",95257,"railStation",2.18151185014723,48.9801974718106
+71274,"Invalides","Paris 7e",75107,"railStation",2.31376902609505,48.8614647896526
+72057,"Pont de Levallois - Bécon","Levallois-Perret",92044,"metroStation",2.27962062986383,48.8972107189506
+478883,"Porte de Clignancourt","Paris 18e",75118,"metroStation",2.34516228075231,48.8981805808882
+72073,"Clichy - Levallois","Levallois-Perret",92044,"railStation",2.29762337995566,48.8963553802696
+478926,"Auber","Paris 9e",75109,"railStation",2.32972019154513,48.8728599565807
+479928,"Buzenval","Paris 20e",75120,"metroStation",2.40148026974876,48.8521057416196
+72240,"Les Agnettes","Gennevilliers",92036,"metroStation",2.28657988952042,48.922882824207
+72285,"Saint-Denis - Porte de Paris","Saint-Denis",93066,"metroStation",2.3563539039279,48.9296359495709
+73695,"Fort d'Aubervilliers","Aubervilliers",93001,"metroStation",2.40399289720059,48.9148102026938
+71075,"Convention","Paris 15e",75115,"metroStation",2.29728809450124,48.8373201995781
+71076,"Les Gobelins","Paris 13e",75113,"metroStation",2.35157685120638,48.8365565660262
+73622,"Chemin Vert","Paris 3e",75103,"metroStation",2.36798654579332,48.8573835798408
+73620,"Saint-Michel Notre-Dame","Paris 5e",75105,"railStation",2.34428261848745,48.8532269362956
+73618,"Odéon","Paris 6e",75106,"metroStation",2.33964909087104,48.8521402147141
+73636,"Réaumur - Sébastopol","Paris 2e",75102,"metroStation",2.35184990327681,48.8660928791615
+73634,"Sentier","Paris 2e",75102,"metroStation",2.34663917213598,48.8674495360056
+72303,"Gennevilliers","Gennevilliers",92036,"railStation",2.30729462980127,48.9332113894331
+73630,"Louvre - Rivoli","Paris 1er",75101,"metroStation",2.34062854444667,48.8608963143734
+73642,"Assemblée Nationale","Paris 7e",75107,"metroStation",2.32085642959951,48.8615052204032
+72460,"Aubervilliers - Pantin - Quatre Chemins","Pantin",93055,"metroStation",2.39227912203492,48.9037078954588
+71144,"Sèvres-Lecourbe","Paris 15e",75115,"metroStation",2.31034562774067,48.8451487455012
+71199,"La Motte-Picquet - Grenelle","Paris 15e",75115,"metroStation",2.29854540536361,48.8491812387052
+71106,"Port Royal","Paris 5e",75105,"railStation",2.33688953857574,48.8398126980528
+71264,"Châtelet","Paris 4e",75104,"metroStation",2.34848427345592,48.8583492148939
+71202,"Saint-Sulpice","Paris 6e",75106,"metroStation",2.33198481706537,48.8514861075321
+71222,"Saint-Paul (Le Marais)","Paris 4e",75104,"metroStation",2.36150039141851,48.8550378157998
+71366,"Saint-Georges","Paris 9e",75109,"metroStation",2.33753982622929,48.8786952181474
+71363,"Poissonnière","Paris 9e",75109,"metroStation",2.34885818300685,48.8775072406475
+71370,"Gare Saint-Lazare","Paris 8e",75108,"railStation",2.32534483586937,48.8759380967428
+71333,"Château d'Eau","Paris 10e",75110,"metroStation",2.35657177778059,48.8722878332666
+71347,"Charles de Gaulle - Étoile","Paris 8e",75108,"railStation",2.2955859602333,48.8735453064069
+71351,"Cadet","Paris 9e",75109,"metroStation",2.34353139509751,48.8760751849772
+71511,"Marcadet - Poissonniers","Paris 18e",75118,"metroStation",2.35026671852231,48.8913825419563
+71409,"Pigalle","Paris 9e",75109,"metroStation",2.33734328110909,48.8823544161431
+71419,"Anvers","Paris 9e",75109,"metroStation",2.34412756981465,48.8828684194548
+71634,"Château de Vincennes","Paris 12e",75112,"metroStation",2.44019994591026,48.844270955459
+71579,"Porte de Charenton","Paris 12e",75112,"metroStation",2.40018040860726,48.8324302636023
+71725,"Robespierre","Montreuil",93048,"metroStation",2.42222383209858,48.8556432127666
+71840,"Goncourt","Paris 10e",75110,"metroStation",2.37085964101758,48.8700255050737
+71781,"Saint-Ambroise","Paris 11e",75111,"metroStation",2.37538739577268,48.8619281652978
+71940,"Jaurès","Paris 19e",75119,"metroStation",2.37079130911369,48.8824539347415
+71957,"Laumière","Paris 19e",75119,"metroStation",2.37968098548356,48.8848295802055
+70640,"Joinville-le-Pont","Joinville-le-Pont",94042,"railStation",2.4638402484769,48.8205012024436
+71897,"Montreuil - Hôpital","Montreuil",93048,"metroStation",2.45475800788737,48.8776047330965
+70945,"Nanterre - Préfecture","Nanterre",92050,"railStation",2.22196670334999,48.8961125842611
+70956,"Nanterre Université","Nanterre",92050,"railStation",2.21371228893245,48.9007801618606
+490779,"Serge Gainsbourg","Les Lilas",93045,"metroStation",2.42758376465531,48.8813539765768
+71243,"Ranelagh","Paris 16e",75116,"metroStation",2.27041012428515,48.8556053056358
+70604,"Porte de Choisy","Paris 13e",75113,"metroStation",2.36488747033922,48.8197917218127
+70210,"Bagneux","Cachan",94016,"railStation",2.3213536854414,48.7929844532154
+71138,"Notre-Dame-des-Champs","Paris 6e",75106,"metroStation",2.32874427455866,48.8449116354892
+71609,"Nogent - Le Perreux","Nogent-sur-Marne",94052,"railStation",2.49409805248245,48.8392857887897
+69974,"L'Haÿ-les-Roses","L'Haÿ-les-Roses",94038,"metroStation",2.3536376400017,48.7758408093911
+71301,"Boissière","Paris 16e",75116,"metroStation",2.29015208529906,48.8671008683963
+478505,"Juvisy","Juvisy-sur-Orge",91326,"railStation",2.38433582280325,48.6894852144603
+73675,"Gaîté","Paris 14e",75114,"metroStation",2.32231885417606,48.8381481510491
+72148,"La Garenne-Colombes","Colombes",92025,"railStation",2.23734368360839,48.909746339507
+69528,"Gare de Bellevue","Meudon",92048,"railStation",2.22995552535211,48.8189269398932
+70133,"Fontenay-aux-Roses","Fontenay-aux-Roses",92032,"railStation",2.29316295668792,48.7878652942567
+71124,"Exelmans","Paris 16e",75116,"metroStation",2.26010910396867,48.8429419318702
+70375,"Villejuif Léo Lagrange","Villejuif",94076,"metroStation",2.36389596310033,48.8050545154213
+71156,"Charles Michels","Paris 15e",75115,"metroStation",2.28634686909286,48.8463390546863
+71305,"Champs-Élysées - Clemenceau","Paris 8e",75108,"metroStation",2.31365848139189,48.8677865747303
+71100,"Censier - Daubenton","Paris 5e",75105,"metroStation",2.35173276916089,48.8404516651555
+68153,"Noisiel","Noisiel",77337,"railStation",2.61608744349837,48.8436336581483
+63244,"Massy - Palaiseau","Massy",91377,"railStation",2.25882363144448,48.7244535559398
+71086,"Lourmel","Paris 15e",75115,"metroStation",2.28232654944292,48.838454515501
+71197,"Dupleix","Paris 15e",75115,"metroStation",2.29259034597653,48.8511787353124
+72206,"Stade de France Saint-Denis","Saint-Denis",93066,"railStation",2.35164832413373,48.9184323347976
+69065,"Mitry - Claye","Mitry-Mory",77294,"railStation",2.64263710556014,48.9757491520228
+73568,"Parc des Expositions","Villepinte",93078,"railStation",2.5139753738809,48.9738040931827
+66009,"Villiers-le-Bel - Gonesse - Arnouville","Arnouville",95019,"railStation",2.41677375492304,48.9943051490268
+72124,"Bécon les Bruyères","Courbevoie",92026,"railStation",2.26878324449247,48.9054907560557
+73749,"Saint-Cloud","Saint-Cloud",92064,"railStation",2.21697121750027,48.8455453491334
+422420,"Viroflay - Rive Droite","Viroflay",78686,"railStation",2.16826369255406,48.8057781242585
+66834,"Cergy le Haut","Cergy",95127,"railStation",2.01088321346772,49.047777280588
+60422,"Le Bras de Fer","Evry-Courcouronnes",91228,"railStation",2.45053336702817,48.622777894381
+59830,"Bouray","Lardy",91330,"railStation",2.29047608893569,48.5330002388395
+59734,"Chamarande","Chamarande",91132,"railStation",2.21579411369591,48.5135041299248
+60839,"Ris-Orangis","Ris-Orangis",91521,"railStation",2.414470043227,48.6590543590583
+412697,"Noisy-le-Grand - Mont d'Est","Noisy-le-Grand",93051,"railStation",2.55035118241318,48.8411832551735
+71416,"Malesherbes","Paris 17e",75117,"metroStation",2.30931426248552,48.8828704979907
+73621,"Bréguet-Sabin","Paris 11e",75111,"metroStation",2.37022290351771,48.8561632618057
+71576,"Cour Saint-Emilion","Paris 12e",75112,"metroStation",2.38656121838795,48.833269548226
+71900,"Buttes Chaumont","Paris 19e",75119,"metroStation",2.3817350534197,48.878365042136
+71108,"Edgar Quinet","Paris 14e",75114,"metroStation",2.32558014227065,48.8409186476218
+71132,"Commerce","Paris 15e",75115,"metroStation",2.29449793481497,48.8441569719349
+65691,"Vernouillet - Verneuil","Verneuil-sur-Seine",78642,"railStation",1.98261012045427,48.9812833598071
+68385,"Marne-la-Vallée - Chessy","Chessy",77111,"railStation",2.78333299437408,48.8685600521384
+65985,"Les Clairières de Verneuil","Verneuil-sur-Seine",78642,"railStation",1.95523762765055,48.9924600979966
+69450,"Survilliers - Fosses","Fosses",95250,"railStation",2.52532614241388,49.0995108615826
+69568,"Villeneuve-Saint-Georges","Villeneuve-Saint-Georges",94078,"railStation",2.44665307746655,48.730572079344
+66650,"Les Noues","Goussainville",95280,"railStation",2.47715691424547,49.0327099425062
+67476,"Brunoy","Brunoy",91114,"railStation",2.50636702275011,48.6990114172009
+70562,"Malakoff - Rue Étienne Dolet","Malakoff",92046,"metroStation",2.29665231491744,48.8147689763624
+66005,"Franconville - Le Plessis-Bouchard","Franconville",95252,"railStation",2.23465211003179,48.993506546537
+65897,"Herblay","Herblay",95306,"railStation",2.16154706526093,48.9906439369407
+59984,"Mennecy","Mennecy",91386,"railStation",2.43264126989187,48.5710331466987
+62290,"Savigny-le-Temple - Nandy","Savigny-le-Temple",77445,"railStation",2.5838665500468,48.5956939617148
+62558,"Combs-la-Ville - Quincy","Combs-la-Ville",77122,"railStation",2.54791637579214,48.6679104913435
+462934,"Ozoir-la-Ferrière","Ozoir-la-Ferrière",77350,"railStation",2.69008857837536,48.7702170249314
+71777,"Saint-Sébastien - Froissart","Paris 3e",75103,"metroStation",2.36724791015857,48.8609680736927
+66915,"Épluches","Saint-Ouen-l'Aumône",95572,"railStation",2.12269770544533,49.0554080293811
+61579,"Fontainebleau - Avon","Avon",77014,"railStation",2.72659891978609,48.4160539358159
+67839,"Roissy-en-Brie","Roissy-en-Brie",77390,"railStation",2.64999892480248,48.7953341469814
+65994,"Les Mureaux","Les Mureaux",78440,"railStation",1.91322669799437,48.9919250615692
+66484,"Éragny - Neuville","Éragny",95218,"railStation",2.0905594933256,49.0178959552766
+62890,"Gif-Sur-Yvette","Gif-sur-Yvette",91272,"railStation",2.13680912142527,48.6980429329579
+63067,"Palaiseau - Villebon","Palaiseau",91477,"railStation",2.23785204745922,48.7073034230542
+63352,"Igny","Igny",91312,"railStation",2.23067808888459,48.7404117903461
+63454,"Vauboyen","Jouy-en-Josas",78322,"railStation",2.19172206983693,48.7584942454584
+67241,"Champagne-sur-Oise","Champagne-sur-Oise",95134,"railStation",2.24249558849705,49.1360055625194
+67065,"Mériel","Mériel",95392,"railStation",2.20533554103361,49.0777704202598
+65827,"Maurecourt","Andrésy",78015,"railStation",2.06025982096009,48.9877980624478
+69950,"Créteil Pompadour","Créteil",94028,"railStation",2.43530728564676,48.7714159260052
+68980,"Changis - Saint-Jean","Changis-sur-Marne",77084,"railStation",3.02508533992292,48.9586539626273
+463754,"Sèvres Rive Gauche","Sèvres",92072,"railStation",2.21433001285901,48.8209838367347
+69682,"Chemin d'Antony","Antony",92002,"railStation",2.31396616656366,48.7481509853009
+65732,"Gargenville","Gargenville",78267,"railStation",1.81046621869988,48.9838996425769
+66157,"Rosny-sur-Seine","Rosny-sur-Seine",78531,"railStation",1.63014352053476,48.9973188396642
+63893,"Houdan","Houdan",78310,"railStation",1.60227116894498,48.7957501904713
+61145,"Bagneaux-sur-Loing","Bagneaux-sur-Loing",77016,"railStation",2.70363254755766,48.2299459676789
+63320,"Massy - Verrières","Massy",91377,"railStation",2.2735556411251,48.7355625131069
+61450,"Vernou-sur-Seine","Vernou-la-Celle-sur-Seine",77494,"railStation",2.84237245888555,48.3866923963741
+67920,"Coulommiers","Coulommiers",77131,"railStation",3.08165612394368,48.8080231189046
+69435,"Crouy-sur-Ourcq","Crouy-sur-Ourcq",77148,"railStation",3.06289493093579,49.0918266844117
+73547,"Villepinte","Villepinte",93078,"railStation",2.51227544381699,48.9628084091849
+63369,"Coignières","Coignières",78168,"railStation",1.92141160333224,48.7437479319557
+424296,"Villiers - Neauphle - Pontchartrain","Villiers-Saint-Frédéric",78683,"railStation",1.87728896583782,48.8153170221966
+64175,"Orgerus - Béhoust","Orgerus",78465,"railStation",1.70244385164146,48.8266435338455
+69237,"Lizy-sur-Ourcq","Lizy-sur-Ourcq",77257,"railStation",3.03177416982245,49.0217409631957
+68984,"Trilport","Trilport",77475,"railStation",2.94922672285355,48.9604443095945
+61630,"Vulaines-sur-Seine - Samoreau","Vulaines-sur-Seine",77533,"railStation",2.75310111079098,48.4304614706473
+60115,"La Norville - Saint-Germain-lès-Arpajon","La Norville",91457,"railStation",2.26621590669931,48.5911191647482
+70612,"Issy","Issy-les-Moulineaux",92040,"railStation",2.25931816785977,48.8199758471526
+72646,"Aulnay-sous-Bois","Aulnay-sous-Bois",93005,"railStation",2.49527209544747,48.9319022654758
+71442,"Pont de Neuilly","Neuilly-sur-Seine",92051,"metroStation",2.25951291951513,48.8849021235516
+65227,"Épinay - Villetaneuse","Épinay-sur-Seine",93031,"railStation",2.32793462560546,48.9584098303421
+68582,"Montry - Condé","Montry",77315,"railStation",2.82547500592405,48.8913543321863
+73482,"Vert Galant","Villepinte",93078,"railStation",2.56729875735939,48.9448096728803
+72486,"Bobigny - Pablo Picasso","Bobigny",93008,"metroStation",2.44851316227331,48.9072354915767
+64341,"Louveciennes","Louveciennes",78350,"railStation",2.12276803942422,48.8610265396469
+71597,"Quai de la Gare","Paris 13e",75113,"metroStation",2.37326095933222,48.8370049145318
+72004,"Hoche","Pantin",93055,"metroStation",2.40194390391383,48.8912650809067
+72041,"Noisy-le-Sec","Noisy-le-Sec",93053,"railStation",2.46053074811543,48.8968402961097
+72179,"Bois-Colombes","Bois-Colombes",92009,"railStation",2.27206719395471,48.9135686285723
+72118,"Mairie de Clichy","Clichy",92024,"metroStation",2.30515585648698,48.9032611363983
+72128,"Garibaldi","Saint-Ouen",93070,"metroStation",2.33192520741511,48.9060933967447
+71092,"Saint-Marcel","Paris 13e",75113,"metroStation",2.36094662608837,48.8390712538291
+73690,"Saint-Augustin","Paris 8e",75108,"metroStation",2.31964958865765,48.8745928286425
+71045,"Porte de Versailles","Paris 15e",75115,"metroStation",2.2878029467267,48.8325243940624
+73626,"Gare de Lyon","Paris 12e",75112,"railStation",2.37514577995016,48.8445694148212
+73640,"Rennes","Paris 6e",75106,"metroStation",2.32831454959319,48.8486505669014
+73639,"Mabillon","Paris 6e",75106,"metroStation",2.33615181902728,48.8528043728255
+71125,"Pasteur","Paris 15e",75115,"metroStation",2.31252075165154,48.8424361877122

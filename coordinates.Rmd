@@ -7,6 +7,9 @@ output:
     toc: true
     toc_float: true
     number_sections: true
+editor_options: 
+  markdown: 
+    wrap: 72
 ---
 
 ```{r setup, include=FALSE}
@@ -15,18 +18,23 @@ knitr::opts_chunk$set(echo = TRUE)
 
 # Introduction
 
-This notebook integrates geographical coordinates into our cleaned project dataset.
+This notebook integrates geographical coordinates into our cleaned
+project dataset.
 
-**Source:** *Référentiel des arrêts : Zones de correspondance* (Île-de-France Mobilités) --
+**Source:** *Référentiel des arrêts : Zones de correspondance*
+(Île-de-France Mobilités) --
 <https://data.iledefrance-mobilites.fr/explore/dataset/zones-de-correspondance/table/?disjunctive.zdctype>
 
 **Workflow**
 
-1. Load the libraries and the two datasets.
-2. Apply the transformations that belong to the preprocessing step (station names, Orly fix, `station_id` parsing).
-3. List the stations that have several `station_id`s for the same `connection_id`.
-4. Convert the ZdC coordinates to standard latitude / longitude.
-5. Join the two datasets on `connection_id`, check the result, and save it.
+1.  Load the libraries and the two datasets.
+2.  Apply the transformations that belong to the preprocessing step
+    (station names, Orly fix, `station_id` parsing).
+3.  List the stations that have several `station_id`s for the same
+    `connection_id`.
+4.  Convert the ZdC coordinates to standard latitude / longitude.
+5.  Join the two datasets on `connection_id`, check the result, and save
+    it.
 
 # Setup
 
@@ -54,13 +62,14 @@ data <- read.csv("./processed_data/cleaned_data.csv")
 
 # Transformations to move to the preprocessing step
 
-The transformations in this section apply to our own dataset only (not to the ZdC data)
-and do not depend on the rest of this notebook, so they should be moved into the
-preprocessing step. They are kept here for now and run first, so that all later sections
-work on the already-fixed data.
+The transformations in this section apply to our own dataset only (not
+to the ZdC data) and do not depend on the rest of this notebook, so they
+should be moved into the preprocessing step. They are kept here for now
+and run first, so that all later sections work on the already-fixed
+data.
 
-| # | Transformation | Reason |
-|---|----------------|--------|
+| \# | Transformation | Reason |
+|----|----|----|
 | 1 | Uppercase `station_name` | Consistent station names |
 | 2 | Fix the `connection_id` of Aéroport d'Orly | It is 0 in our data; the correct id comes from the ZdC data |
 | 3 | Split `station_id` into `operator_code`, `network_code`, `stop_code` | Structured identifier fields |
@@ -83,7 +92,8 @@ data$connection_id[
 
 ## Parsing `station_id`
 
-The `station_id` field is split into its three components: operator, network and stop code.
+The `station_id` field is split into its three components: operator,
+network and stop code.
 
 ```{r parse-station-id}
 data <- data %>%
@@ -102,8 +112,9 @@ data <- data %>%
 
 # Stations with several `station_id`s
 
-Stations (identified by `connection_id`) that appear in our dataset under more than one
-`station_id`. This is a read-only check: it does not modify `data`.
+Stations (identified by `connection_id`) that appear in our dataset
+under more than one `station_id`. This is a read-only check: it does not
+modify `data`.
 
 ```{r multiple-station-ids}
 multi_id_stations <- data %>%
@@ -124,8 +135,8 @@ print(as.data.frame(multi_id_stations), row.names = FALSE)
 
 ## Coordinates conversion
 
-Coordinates are converted from the Lambert conformal conic projection (EPSG:2154)
-to standard longitude / latitude (EPSG:4326).
+Coordinates are converted from the Lambert conformal conic projection
+(EPSG:2154) to standard longitude / latitude (EPSG:4326).
 
 ```{r convert-coordinates}
 coords <- ZdC_data |>
@@ -155,7 +166,8 @@ data_joined <- data %>%
 
 ## Join successes and failures
 
-The check is done on a single day category and time slot, so that each station counts once per ID.
+The check is done on a single day category and time slot, so that each
+station counts once per ID.
 
 ```{r join-check}
 data_joined %>%
@@ -197,4 +209,26 @@ write.csv(
   "processed_data/data_cleaned_with_coordinates.csv",
   row.names = FALSE
 )
+```
+
+# Map
+
+```{r}
+
+bg <- read_sf("source_data/intercommunalites_rurales_urbaines_region_ile_de_france.geojson")
+
+coords2 <- data_joined |> 
+  filter(day_cat == "WD") |>
+  select(mean_daily_entries, longitude, latitude) |>
+  unique()
+
+ggplot() +
+  geom_sf(data = bg, fill = NA) +
+#  geom_sf_label(data = bg, mapping = aes(label = nom), size = 2)
+  geom_point(data = coords2, mapping = aes(x = longitude, y = latitude, color = mean_daily_entries)) +
+  scale_color_viridis_c(trans = "log") +
+  coord_sf() +
+  theme_void() +
+  ggtitle("Working day")
+  
 ```
