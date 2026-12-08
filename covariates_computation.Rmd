@@ -1,0 +1,85 @@
+---
+title: "covariates_computation"
+output: html_document
+---
+
+# Introduction
+
+This script is used to compute covariates of each connection. We are interested into knowing
+
+- How many people live around the station? Do they work? Do they study?
+
+- How many people work around the station?
+
+- How many people study around the station?
+
+- How central is the station within the regional transportation network?
+
+The zone around the station is defined by the 20 minutes walk-isochrone, namely the zone reachable by foot in less than 20 from the station by foot. For each population covariate, we create another one by considering people from the 20 minutes bicycle-isochrone that are not in the 20 minutes walk-isochrone.
+
+## Loading packages and files
+
+```{r}
+library(tidyverse)
+library(ggplot2)
+library(sf)
+library(valh)
+
+options(valh.server = "http://localhost:8002/")
+
+load("processed_data/connection_df.rda")
+
+bg <- read_sf("source_data/intercommunalites_rurales_urbaines_region_ile_de_france.geojson")
+```
+
+# Isochrones Generation
+
+To compute isochrones, we use the OpenStreetMap-Based Routing Service [Valhalla](https://github.com/valhalla/valhalla) and its R interface `valh`. We install a local version of the software using Docker following [this tutorial](https://cran.r-project.org/web/packages/valh/vignettes/install-valhalla.html).
+
+## Checking that Valhalla is up
+
+```{r}
+vl_status()
+```
+
+## Computing isochrones
+
+```{r}
+data <- data |> 
+  rowwise() |>
+  mutate(
+    iso_ped_20 = vl_isochrone(
+      loc = c(lat = X, lon = Y), 
+      times = 20, 
+      costing = "pedestrian"
+    )$geometry,
+    iso_cyc_20 = vl_isochrone(
+      loc = c(lat = X, lon = Y), 
+      times = 20, 
+      costing = "bicycle"
+    )$geometry
+)
+```
+
+## Visualise isochrones
+
+```{r}
+ggplot() +
+  geom_sf(data = bg, fill = NA) +
+  geom_sf(data = data$iso_ped_20, fill = "red") +
+  geom_point(data = data, mapping = aes(x = X, y = Y)) +
+  coord_sf() +
+  theme_void() +
+  ggtitle("20 minutes walk isochrones")
+
+ggplot() +
+  geom_sf(data = bg |> filter(nom == "T1-Paris"), fill = NA) +
+  geom_sf(data = data$iso_cyc_20[1:5], fill = "blue") +
+  geom_sf(data = data$iso_ped_20[1:5], fill = "red") +
+  geom_point(data = data[1:5,], mapping = aes(x = X, y = Y)) +
+  coord_sf() +
+  theme_void() +
+  ggtitle("Some 20 minutes walk and cycle isochrones in Paris")
+
+
+```
