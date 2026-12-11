@@ -695,7 +695,7 @@ stations_to_remove
 connection_df <- connection_df |> 
   anti_join(stations_to_remove |> left_join(station_df))
 
-station_df <- tdc_df |> 
+station_df <- station_df |> 
   anti_join(stations_to_remove)
 ```
 
