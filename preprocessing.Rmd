@@ -53,17 +53,10 @@ Removing useless columns and translating others
 ```{r}
 connection_df <- connection_df |>
   select(
-    ZdCId, 
-    ZdCName, 
+    connection_id = ZdCId, 
+    connection_name = ZdCName, 
     ZdCXEpsg2154,
     ZdCYEpsg2154,
-    ZdCTown,
-    ZdCPostalRegion,
-    ZdCType
-) |>
-  rename(
-    connection_id = ZdCId,
-    connection_name = ZdCName,
     town = ZdCTown,
     postal_code = ZdCPostalRegion,
     type = ZdCType
@@ -187,15 +180,10 @@ last_day <- tdc_df |> pull(day) |> max()
 
 school_holidays_df <- load_csv("fr-en-calendrier-scolaire.csv") |> 
   filter(Zones == "Zone C" & Population != "Enseignants") |>
-  select(
-    Date.de.début,
-    Date.de.fin,
-    Description
-  ) |> 
-  unique() |>
-  rename(
+  distinct(
     starting_day = Date.de.début,
-    ending_day = Date.de.fin
+    ending_day = Date.de.fin,
+    Description
   ) |>
   mutate(
     starting_day = substr(starting_day, 1, 10),
@@ -225,8 +213,7 @@ public_holiday_df
 
 ```{r}
 day_categories_df <- tdc_df |> 
-  select(day) |> 
-  unique() |>
+  distinct(day) |>
   mutate(
     day_cat = case_when(
       wday(day) == 1 | day %in% public_holiday_df$date ~ "SUPH",
@@ -269,8 +256,14 @@ tdc_df <- tdc_df |>
 
 ```{r}
 station_df <- tdc_df |> 
-  select(!c(day_cat, mean_daily_entries)) |>
-  unique()
+  distinct(
+    transporter_id,
+    network_id,
+    stop_id,
+    connection_id,
+    station_name,
+    station_id
+  )
 ```
 
 Removing redundant information
@@ -502,7 +495,7 @@ hour_dist_df |> filter(is.na(percentage_entering) | percentage_entering < 0 & pe
 Checking that all day types exists for each station
 
 ```{r}
-hour_dist_df |> select(station_id, day_cat) |> distinct() |> group_by(station_id) |> count() |> ggplot(aes(n)) + geom_bar()
+hour_dist_df |> distinct(station_id, day_cat) |> group_by(station_id) |> count() |> ggplot(aes(n)) + geom_bar()
 ```
 
 ### Removing inconsistent data
@@ -546,8 +539,14 @@ hour_dist_df <- hour_dist_df |> complete(
 
 ```{r}
 stations_from_dist_df <- hour_dist_df |> 
-  select(!c(time_slot, day_cat, percentage_entering)) |> 
-  unique()
+  distinct(
+    station_id,
+    connection_id,
+    station_name,
+    transporter_id,
+    network_id,
+    stop_id
+  )
 
 anti_join(station_df, stations_from_dist_df)
 ```
