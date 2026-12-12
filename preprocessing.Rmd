@@ -133,7 +133,8 @@ tdc_df <- tdc_df |> group_by(
   transporter_id = CODE_STIF_TRNS,
   network_id = CODE_STIF_RES,
   stop_id = CODE_STIF_ARRET
-)
+) |>
+  mutate(network_id = as.numeric(network_id))
 
 head(tdc_df)
 ```
@@ -254,6 +255,16 @@ tdc_df <- tdc_df |>
 
 ## Creating station dataset
 
+Fixing problem with confused "Saint-Fargeau" train and metro station
+
+```{r}
+tdc_df <- tdc_df |> mutate(connection_id = if_else(
+  station_id  == "100_110_764",
+  71860,
+  connection_id
+))
+```
+
 ```{r}
 station_df <- tdc_df |> 
   distinct(
@@ -370,7 +381,8 @@ hour_dist_df <- hour_dist_df |> mutate(
   transporter_id = CODE_STIF_TRNS,
   network_id = CODE_STIF_RES,
   stop_id = CODE_STIF_ARRET
-)
+) |>
+  mutate(network_id = as.numeric(network_id))
 
 head(hour_dist_df)
 
@@ -665,7 +677,7 @@ inspect_distributions(curves_to_check)
 Selecting curves to remove
 
 ```{r}
-indices_to_remove <- c(1, 2, 3, 4, 5, 6, 8, 11, 12)
+indices_to_remove <- c(1, 2, 3, 4, 5, 6, 8, 11, 12, 13, 14, 15)
 
 curves_to_remove <- bad_curves_df |> 
   semi_join(curves_to_check[indices_to_remove, ]) |>
@@ -746,6 +758,136 @@ hour_dist_daytime_df <- hour_dist_daytime_df |>
 head(hour_dist_daytime_df)
 ```
 
+# Lines Dataset
+
+Adding two datasets:
+
+- Dataset of lines `line_df`
+
+- Dataset saying which lines stops in which stations `lines_in_stations`
+
+```{r}
+lines_connections_df <- load_csv("emplacement-des-gares-idf.csv") |>
+  filter(idf == 1) |>
+  select(
+    connection_id = id_ref_ZdC,
+    line_id = idrefliga,
+    line_name = res_com,
+    mode,
+    line_index = indice_lig
+  ) |>
+  semi_join(connection_df) |>
+  filter_out(line_name == "METRO 18" |
+               mode %in% c("VAL", "CABLE") |
+               substr(line_name, 1, 3) == "TER" |
+               (mode == "TRAMWAY" & !(line_index %in% c(11, 12, 14)))) |> # removing non covered lines
+  filter_out(line_name == "TRAIN V") # we consider than Train V and RER C were never split, otherwise they are duplicated all over the network
+
+line_df <- lines_connections_df |> distinct(line_id, line_name, mode, line_index)
+
+lines_connections_df <- lines_connections_df |>
+  distinct(connection_id, line_id)
+```
+
+Adding missing RERs at connection Châtelet
+
+```{r}
+lines_connections_df <- lines_connections_df |>
+  rbind(data_frame(
+    connection_id = 71264,
+    line_id = c("A01856", "A01857", "A01840")
+  ))
+```
+
+Transforming connections in stations
+
+```{r}
+line_index_to_network <- c(
+  "A" = 801,
+  "B" = 802,
+  "C" = 803,
+  "D" = 804,
+  "E" = 805,
+  "R" = 804,
+  "P" = 850,
+  "N" = 852,
+  "11" = 764
+)
+line_index_to_network[c("L", "U", "12", "J")] <- 854
+line_index_to_network[c("H", "K")] <- 853
+
+station_attribution <- function(stations, mode, line_index) {
+  #message("Starting station_attribution with stations: ", paste(stations$station_id, collapse = " "), ", line: ", mode, " ", line_index)
+  if (mode == "RER") {
+    #message("Found mode RER")
+    station <- stations |> filter(network_id == line_index_to_network[line_index])
+    if (nrow(station) == 1){
+      #message("Found station ", station$station_id)
+      return(station$station_id)
+    }
+    station <- stations |> filter(801 <= network_id & network_id <= 805)
+    if (nrow(station) == 1){
+      #message("Found station ", station$station_id)
+      return(station$station_id)
+    }
+    station <- stations |> filter((transporter_id %/% 100 == 8) & (network_id %/% 100 == 8))
+    if (nrow(station) == 1){
+      #message("Found station ", station$station_id)
+      return(station$station_id)
+    }
+  }
+  if (mode == "METRO") {
+    #message("Found mode METRO")
+    station <- stations |> filter(network_id == 110 & transporter_id == 100)
+    if (nrow(station) == 1){
+      #message("Found station ", station$station_id)
+      return(station$station_id)
+    }
+    station <- stations |> filter(xor(stop_id %in% c(44057, 1228), line_index != "14"))
+    if (nrow(station) == 1){
+      #message("Found station ", station$station_id)
+      return(station$station_id)
+    }
+  }
+  t_id <- ifelse(line_index == "11", 764, 800)
+  station <- stations |> filter(network_id == line_index_to_network[line_index] & transporter_id == t_id)
+  if (nrow(station) == 1){
+    #message("Found station ", station$station_id)
+    return(station$station_id)
+  }
+  return(NA)
+}
+
+connection_to_station <- function(c_id, l_id) {
+  stations <- station_df |> filter(connection_id %in% c_id)
+  if (nrow(stations) == 1)
+    return (stations$station_id)
+  attribution_df <- line_df |>
+    filter(line_id %in% l_id) |>
+    arrange(line_id) |>
+    rowwise() |>
+    mutate(station_id = station_attribution(stations, mode, line_index)) |>
+    ungroup()
+  # message("Lines ", paste(attribution_df$line_name, collapse = " "), " we respectively attributed to ", paste(attribution_df$station_id, collapse = " "))
+  return (attribution_df |>
+      pull(station_id)
+  )
+}
+
+lines_connections_df <- lines_connections_df |>
+  group_by(connection_id) |>
+  arrange(line_id) |>
+  mutate(station_id = connection_to_station(connection_id, line_id)) |>
+  ungroup()
+```
+
+Creating final dataset
+
+```{r}
+lines_in_stations <- lines_connections_df |>
+  distinct(line_id, station_id)
+```
+
 # Saving cleaned data for next steps
 
 ```{r}
@@ -760,6 +902,12 @@ save_object(tdc_df, "total_daily_counts_df.rda")
 
 save_csv(hour_dist_daytime_df, "hourly_distribution.csv")
 save_object(hour_dist_daytime_df, "hourly_distribution_df.rda")
+
+save_csv(line_df, "lines.csv")
+save_object(line_df, "line_df.rda")
+
+save_csv(lines_in_stations, "lines_in_stations.csv")
+save_object(lines_in_stations, "lines_in_stations.rda")
 ```
 
 To load data contained in `.rda` files, use for example `load_object("connection_df.rda")`. It will load `connection_df` in the environment.
