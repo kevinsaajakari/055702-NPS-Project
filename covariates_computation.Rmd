@@ -20,16 +20,23 @@ The zone around the station is defined by the 20 minutes walk-isochrone, namely 
 ## Loading packages and files
 
 ```{r}
-library(tidyverse)
 library(ggplot2)
 library(sf)
 library(valh)
+library(ggspatial)
+library(prettymapr)
+library(ggrepel)
+library(mrfDepth)
+library(DepthProc)
+library(tidyverse)
 
 options(valh.server = "http://localhost:8002/")
 
 path_processed = "processed_data"
 
 load_csv <- function(file_name, sep = ",") read.csv(paste(path_processed, file_name, sep = "/"), sep = sep)
+
+save_csv <- function(data, file_name) write.csv(data, paste(path_processed, file_name, sep = "/"), row.names = FALSE)
 
 connection_df <- load_csv("connections.csv")
 
@@ -106,7 +113,8 @@ We group the locations into hexagonal cells with a radius of 250 metres to make 
 HEX_SIZE_M      <- 250    # Distance between hexagon centers in meters (adjust to 100/250/500)
 MAX_BIKE_MIN    <- 30     # Maximum cycling time threshold (minutes)
 PRUNE_BUFFER_M  <- 9500   # Straight-line pruning buffer (~30 min at ~19 km/h)
-DECAY_BETA      <- 1   # Gravity decay parameter (higher = stronger preference for closer lines)
+ALPHA    <- 2.5 # Sensitivity parameter (2.0 = gentle split, 3.0 = sharp preference for closer station)
+OVERHEAD <- 1 # Fixed bike unlock/lock overhead in minutes (prevents division by zero at t = 0)
 MACRO_CELL_M    <- 10000 # 15 km macro-hexagons
 ```
 
@@ -211,7 +219,7 @@ for (idx in seq_along(active_batches)[44:length(active_batches)]) {
     filter(batch_id == b_id) |>
     st_buffer(PRUNE_BUFFER_M)
   
-  local_stations <- data |>
+  local_stations <- connection_df |>
     st_filter(batch_poly_buffer, .predicate = st_intersects) |>
     rename(lon = X, lat = Y)
   
@@ -269,7 +277,7 @@ accessible_stations <- accessible_lines |>
 
 ```{r}
 tile_to_station_distribution <- accessible_stations |>
-  mutate(p = nb_line * exp(-DECAY_BETA * duration_min)) |>
+  mutate(p = nb_line * exp(-ALPHA * log(duration_min + OVERHEAD))) |>
   mutate(p = p / sum(p), .by = tile_id)
 ```
 
@@ -277,7 +285,7 @@ tile_to_station_distribution <- accessible_stations |>
 
 ### Example 1: Stations of a tile
 
-See example of one tile in Paris
+One tile in Paris
 
 ```{r}
 my_tile <- 80811
@@ -294,9 +302,6 @@ example |>
 ```
 
 ```{r}
-library(ggspatial)
-library(prettymapr)
-library(ggrepel)
 
 example_plot <- example |> 
   mutate(geometry = st_transform(geometry, crs = 4326)) |>
@@ -318,7 +323,49 @@ ggplot() +
   ) +
   scale_color_viridis_c(name = "Share (%)", trans = "log", label = function(x) sprintf("%.0f", x)) +
   theme_void() +
-  ggtitle("A bin and its corresponding stations")
+  ggtitle("A bin and its corresponding stations in Paris")
+```
+
+Now at École Polytechnique on the Saclay campus
+
+```{r}
+x <- st_as_sf(data.frame(lon = 2.208413127438721, lat = 48.71140784755435), coords = c("lon", "lat"), crs = 4326) |> st_transform(crs = 2154)
+tile_x <- st_intersection(grid_hex, x) |> st_filter(grid_hex)
+tile_x_id <- tile_x$tile_id
+
+example_2 <- tile_to_station_distribution |>
+  filter(tile_id == tile_x_id) |>
+  arrange(duration_min) |>
+  left_join(station_df) |>
+  distinct(station_name, duration_min, nb_line, connection_id, p) |>
+  left_join(connection_df |> distinct(geometry, connection_id)) |>
+  mutate(geometry = st_jitter(geometry, amount = 50)) # apply gittering to avoid overlap
+example_2 |> 
+  distinct(station_name, duration_min, nb_line, p)
+```
+
+```{r}
+example_2_plot <- example_2 |> 
+  mutate(geometry = st_transform(geometry, crs = 4326)) |>
+  st_as_sf() |> filter(p >= 0.01)
+
+ggplot() +
+  annotation_map_tile(type = "osm", zoomin = 0) +
+  geom_sf(data = example_2_plot, size = 5, aes(color = 100 * p)) +
+  geom_sf(data = grid_hex |> filter(tile_id == tile_x_id) |> st_transform(crs = 4326), fill = alpha("red", 0.8)) +
+  geom_label_repel(
+    data = example_2_plot,
+    aes(label = station_name, geometry = geometry),
+    stat = "sf_coordinates",
+    size = 2.8,
+    fontface = "bold",
+    fill = alpha("white", 0.8),
+    box.padding = 0.4,
+    max.overlaps = Inf
+  ) +
+  scale_color_viridis_c(name = "Share (%)", trans = "log", label = function(x) sprintf("%.0f", x)) +
+  theme_void() +
+  ggtitle("A bin and its corresponding stations on the Saclay Campus")
 ```
 
 ### Example 2: Bins of a station
@@ -326,11 +373,11 @@ ggplot() +
 Second example with the Châtelet metro station
 
 ```{r}
-my_station <- "100_110_165"
-example_2 <- tile_to_station_distribution |>
-  filter(station_id == my_station & p > 0.01)
+my_metro_station <- "100_110_165"
+example_3 <- tile_to_station_distribution |>
+  filter(station_id == my_metro_station & p > 0.01)
 
-example_2_tiles <- example_2 |> left_join(grid_hex) |> 
+example_3_tiles <- example_3 |> left_join(grid_hex) |> 
   mutate(geometry = st_transform(geometry, crs = 4326)) |>
   st_as_sf()
 ```
@@ -338,82 +385,101 @@ example_2_tiles <- example_2 |> left_join(grid_hex) |>
 ```{r}
 ggplot() +
   annotation_map_tile(type = "osm", zoomin = 0) +
-  geom_sf(data = example_2_tiles, aes(fill = 100 * p), alpha = 0.8) +
+  geom_sf(data = example_3_tiles, aes(fill = 100 * p), alpha = 0.8) +
   scale_fill_viridis_c(name = "Share (%)", trans = "log", label = function(x) sprintf("%.0f", x)) +
-  geom_sf(data = station_df |> filter(station_id == my_station) |> left_join(connection_df) |> st_as_sf(), size = 5, col = "red") +
+  geom_sf(data = station_df |> filter(station_id == my_metro_station) |> left_join(connection_df) |> st_as_sf(), size = 5, col = "red") +
   theme_void() +
   ggtitle("Bins with significant shares attributed to metro station Châtelet")
 ```
 
+Now with the Le Guichet train station
+
 ```{r}
-# ==============================================================================
-# 4. HIERARCHICAL LINE-LEVEL GROUPING + GRAVITY WEIGHTING
-# ==============================================================================
-# Ensure station-line mapping has no duplicate pairs
-station_lines_clean <- lines_connections_df |>
-  distinct(connection_id, line_id)
+my_train_station <- "810_802_429"
+example_3 <- tile_to_station_distribution |>
+  filter(station_id == my_train_station & p > 0.01)
 
-tile_station_weights <- od_valid |>
-  # Join transit lines served by each station (1-to-many for multimodal hubs)
-  inner_join(station_lines_clean, by = "connection_id", relationship = "many-to-many") |>
-  
-  # STAGE 1: Intra-line winner — keep only the fastest station per line for each tile
-  group_by(tile_id, line_id) |>
-  slice_min(order_by = duration_min, n = 1, with_ties = FALSE) |>
-  ungroup() |>
-  
-  # STAGE 2: Inter-line gravity decay — weight competing lines by cycling time
-  group_by(tile_id) |>
-  mutate(
-    raw_weight = exp(-DECAY_BETA * duration_min),
-    line_share = raw_weight / sum(raw_weight)
-  ) |>
-  ungroup() |>
-  
-  # Aggregate back to (tile_id, connection_id): hubs sum the shares of all lines they win
-  group_by(tile_id, connection_id) |>
-  summarise(
-    station_share   = sum(line_share),
-    min_bike_min    = min(duration_min),
-    n_lines_won     = n(),
-    lines_won       = paste(sort(line_id), collapse = ", "),
-    .groups = "drop"
-  ) |>
-  left_join(
-    stations_sf |> st_drop_geometry() |> select(connection_id, connection_name, type, town),
-    by = "connection_id"
-  )
-
-# ==============================================================================
-# 5. SUMMARY OUTPUTS FOR MAPPING & ANALYSIS
-# ==============================================================================
-
-# A. Tile-level spatial summary (join back to grid_hex for choropleth mapping)
-grid_summary_sf <- tile_station_weights |>
-  group_by(tile_id) |>
-  summarise(
-    primary_station_id   = connection_id[which.max(station_share)],
-    primary_station_name = connection_name[which.max(station_share)],
-    primary_share        = max(station_share),
-    fastest_bike_min     = min(min_bike_min),
-    n_accessible_hubs    = n(),
-    total_lines_won      = sum(n_lines_won),
-    .groups = "drop"
-  ) |>
-  right_join(grid_hex, by = "tile_id") |>
+example_3_tiles <- example_3 |> left_join(grid_hex) |> 
+  mutate(geometry = st_transform(geometry, crs = 4326)) |>
   st_as_sf()
+```
 
-# B. Station-level weighted catchment area (in km² or hectares)
-# Each tile's area is split proportionally across its linked stations via `station_share`
-tile_area_ha <- as.numeric(st_area(grid_hex[1, ])) / 10000
+```{r}
+ggplot() +
+  annotation_map_tile(type = "osm", zoomin = 0) +
+  geom_sf(data = example_3_tiles, aes(fill = 100 * p), alpha = 0.8) +
+  scale_fill_viridis_c(name = "Share (%)", trans = "log", label = function(x) sprintf("%.0f", x)) +
+  geom_sf(data = station_df |> filter(station_id == my_train_station) |> left_join(connection_df) |> st_as_sf(), size = 5, col = "red") +
+  theme_void() +
+  ggtitle("Bins with significant shares attributed to train station Le Guichet")
+```
 
-station_catchment_stats <- tile_station_weights |>
-  group_by(connection_id, connection_name, type, town) |>
-  summarise(
-    weighted_catchment_ha = sum(station_share) * tile_area_ha,
-    raw_catchment_ha      = n() * tile_area_ha,
-    avg_access_time_min   = weighted.mean(min_bike_min, w = station_share),
-    .groups = "drop"
-  ) |>
-  arrange(desc(weighted_catchment_ha))
+# Computing Spatial Depth within the Network
+
+```{r}
+connection_coords <- connection_df |>
+  st_drop_geometry() |>
+  dplyr::select(X, Y) |>
+  as.matrix()
+```
+
+## Tukey Depth
+
+Computation
+
+```{r}
+connection_df <- connection_df |>
+  mutate(depth_Tukey = DepthProc::depth(u = connection_coords, X = connection_coords, method = "Tukey"))
+```
+
+Contour plot
+
+```{r}
+DepthProc::depthContour(
+  connection_coords,
+  n = 30,
+  points = TRUE,
+  depth_params = list(method = "Tukey"),
+  graph_params = list(main = "Tukey depth contours of connections of the network")
+)
+```
+
+## Simplicial Depth
+
+Computation
+
+```{r}
+connection_df <- connection_df |>
+  mutate(depth_Simplicial = mrfDepth::sdepth(connection_coords)$depthZ)
+```
+
+???
+
+```{r}
+mrainbowplot(connection_coords, connection_df$depth_Simplicial)
+```
+
+## Comparing
+
+We use some sort of DD plots
+
+```{r}
+plot(connection_df$depth_Simplicial, connection_df$depth_Tukey)
+```
+
+The Tukey depth gives a wider range of values to the most central and outward connections compared to the simplicial depth. We keep the Tukey depth.
+
+# Assembling covariates
+
+```{r}
+covariates <- station_df |>
+  dplyr::select(station_id, connection_id) |>
+  left_join(connection_df |> dplyr::select(connection_id, depth_Tukey)) |>
+  dplyr::select(!connection_id)
+```
+
+Saving
+
+```{r}
+save_csv(covariates, "covariates.csv")
 ```
