@@ -608,7 +608,7 @@ abline(v = 75)
 
 ```{r}
 bad_curves_df <- diag_curves_df |>
-  filter(var >= 75 | nb_zeros > 1)
+  filter(var >= 75 | nb_zeros > 1 | station_id == "800_852_325")
 
 bad_stations_df <- bad_curves_df |>
   group_by(station_id) |>
@@ -704,11 +704,11 @@ stations_to_remove <- curves_to_remove |>
 
 stations_to_remove
 
-connection_df <- connection_df |> 
-  anti_join(stations_to_remove |> left_join(station_df))
-
 station_df <- station_df |> 
   anti_join(stations_to_remove)
+
+connection_df <- connection_df |> 
+  semi_join(station_df)
 ```
 
 #### Replacing remaining zeros
@@ -776,6 +776,7 @@ lines_connections_df <- load_csv("emplacement-des-gares-idf.csv") |>
     mode,
     line_index = indice_lig
   ) |>
+  mutate(connection_id = if_else(connection_id == 71271, 492980, connection_id)) |> # replacing bad connection ID for "Pont de l'Alma"
   semi_join(connection_df) |>
   filter_out(line_name %in% c("METRO 18", "ORLYVAL", "CDGVAL") |
                mode == "CABLE" |
@@ -893,6 +894,14 @@ Creating final dataset
 ```{r}
 lines_in_stations <- lines_connections_df |>
   distinct(line_id, station_id)
+```
+
+## Consistency check
+
+Every station has at least one line
+
+```{r}
+station_df |> anti_join(lines_in_stations)
 ```
 
 # Saving cleaned data for next steps
