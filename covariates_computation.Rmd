@@ -15,7 +15,7 @@ This script is used to compute covariates of each connection. We are interested 
 
 - How central is the station within the regional transportation network?
 
-The zone around the station is defined by the 20 minutes walk-isochrone, namely the zone reachable by foot in less than 20 from the station by foot. For each population covariate, we create another one by considering people from the 20 minutes bicycle-isochrone that are not in the 20 minutes walk-isochrone.
+The zone around the station is defined by the 20 minutes walk-isochrone, namely the zone reachable by foot in less than 15 from the station by foot. For each population covariate, we create another one by considering people from the 30 minutes bicycle-isochrone that are not in the 20 minutes walk-isochrone.
 
 ## Loading packages and files
 
@@ -27,12 +27,20 @@ library(valh)
 
 options(valh.server = "http://localhost:8002/")
 
-load("processed_data/connection_df.rda")
+path_processed = "processed_data"
+
+load_csv <- function(file_name, sep = ",") read.csv(paste(path_processed, file_name, sep = "/"), sep = sep)
+
+connection_df <- load_csv("connections.csv")
+
+lines_in_stations <- load_csv("lines_in_stations.csv")
+
+station_df <- load_csv("stations.csv")
 
 bg <- read_sf("source_data/intercommunalites_rurales_urbaines_region_ile_de_france.geojson")
 ```
 
-# Isochrones Generation
+# Isochrone Generation
 
 To compute isochrones, we use the OpenStreetMap-Based Routing Service [Valhalla](https://github.com/valhalla/valhalla) and its R interface `valh`. We install a local version of the software using Docker following [this tutorial](https://cran.r-project.org/web/packages/valh/vignettes/install-valhalla.html).
 
@@ -48,17 +56,17 @@ vl_status()
 data <- data |> 
   rowwise() |>
   mutate(
-    iso_ped_20 = vl_isochrone(
+    iso_ped_15 = vl_isochrone(
       loc = c(lat = X, lon = Y), 
-      times = 20, 
+      times = 15, 
       costing = "pedestrian"
     )$geometry,
-    iso_cyc_20 = vl_isochrone(
+    iso_cyc_30 = vl_isochrone(
       loc = c(lat = X, lon = Y), 
-      times = 20, 
+      times = 30, 
       costing = "bicycle"
     )$geometry
-)
+) |> ungroup()
 ```
 
 ## Visualise isochrones
@@ -66,20 +74,346 @@ data <- data |>
 ```{r}
 ggplot() +
   geom_sf(data = bg, fill = NA) +
-  geom_sf(data = data$iso_ped_20, fill = "red") +
+  geom_sf(data = data$iso_cyc_30, fill = "blue") +
   geom_point(data = data, mapping = aes(x = X, y = Y)) +
   coord_sf() +
   theme_void() +
-  ggtitle("20 minutes walk isochrones")
+  ggtitle("15 minutes walk isochrones")
 
 ggplot() +
   geom_sf(data = bg |> filter(nom == "T1-Paris"), fill = NA) +
-  geom_sf(data = data$iso_cyc_20[1:5], fill = "blue") +
-  geom_sf(data = data$iso_ped_20[1:5], fill = "red") +
+  geom_sf(data = data$iso_cyc_30[1:5], fill = "blue") +
+  geom_sf(data = data$iso_ped_15[1:5], fill = "red") +
   geom_point(data = data[1:5,], mapping = aes(x = X, y = Y)) +
   coord_sf() +
   theme_void() +
-  ggtitle("Some 20 minutes walk and cycle isochrones in Paris")
+  ggtitle("Some 15 minutes walk and cycle isochrones in Paris")
 
 
+```
+
+We have a lot of overlaps between isochrones, so we use a Voronoi tesselation to do tie-breaking
+
+# Population attribution to stations
+
+A group of people being in a spot and wanting to enter the transportation network will use different stations (depending on the distance and the lines available at each stations). To know which proportion goes to which station, we compute for each line the closest station offering it (with a 30 minutes biking threshold) and we consider that the number of people using line $j$ from place $i$ is $$p_{i,j} \propto \exp(-\beta_{DECAY} \times t_{i,s_i(j)})$$ with $t_{i,s(j)}$ is the time to go from place $i$ to $s_i(j)$, the closest station from $i$ offering line $j$ . Then the proportion of people going to station $k$ from place $i$ is $$p_{i,k} = \sum_{j \in s_i^{-1}(k)} p_{i,j}$$
+
+We group the locations into hexagonal cells with a radius of 250 metres to make the calculations easier. We only consider relevant bins (not too far from stations).
+
+## Parameters
+
+```{r}
+HEX_SIZE_M      <- 250    # Distance between hexagon centers in meters (adjust to 100/250/500)
+MAX_BIKE_MIN    <- 30     # Maximum cycling time threshold (minutes)
+PRUNE_BUFFER_M  <- 9500   # Straight-line pruning buffer (~30 min at ~19 km/h)
+DECAY_BETA      <- 1   # Gravity decay parameter (higher = stronger preference for closer lines)
+MACRO_CELL_M    <- 10000 # 15 km macro-hexagons
+```
+
+## Prepare connections and build hexagonal grid
+
+Create sf object
+
+```{r}
+connection_df <- connection_df |>
+  st_as_sf(coords = c("X", "Y"), crs = 4326, remove = FALSE) |>
+  st_transform(2154)
+```
+
+Create region of study
+
+```{r}
+region_of_study <- connection_df |>
+  st_buffer(PRUNE_BUFFER_M) |>
+  st_union() |>
+  st_intersection(bg |> st_union() |> st_transform(2154))
+```
+
+Create hexagonal grid over region of interest
+
+```{r}
+grid_hex <- st_make_grid(region_of_study, cellsize = HEX_SIZE_M, square = FALSE) |>
+  st_as_sf() |>
+  rename(geometry = x) |>
+  st_filter(region_of_study, .predicate = st_intersects) |>
+  mutate(tile_id = row_number())
+```
+
+## Batching grid points
+
+In order to make the computation feasible, we batch the grid points using a macro hexagonal grid
+
+```{r}
+macro_grid <- st_make_grid(region_of_study, cellsize = MACRO_CELL_M, square = FALSE) |>
+  st_as_sf() |>
+  rename(geometry = x) |>
+  st_filter(region_of_study, .predicate = st_intersects) |>
+  mutate(batch_id = row_number())
+```
+
+Assign each fine tile centroid (in EPSG:2154) to its enclosing macro-cell
+
+```{r}
+grid_centroids <- grid_hex |>
+  st_centroid() |>
+  st_join(macro_grid, join = st_within, left = FALSE) |>
+  distinct(tile_id, .keep_all = TRUE) |> # Prevent duplicates if a centroid sits on a border
+st_transform(4326) |>
+  mutate(
+    lon = st_coordinates(geometry)[, 1],
+    lat = st_coordinates(geometry)[, 2]
+  ) |>
+  st_drop_geometry()
+```
+
+Visualise batches
+
+```{r}
+active_batches <- sort(unique(grid_centroids$batch_id))
+message(sprintf("Processing %d tiles across %d compact hexagonal batches...", 
+                nrow(grid_centroids), length(active_batches)))
+
+points_to_plot <- grid_centroids |> slice_sample(n = 50, by = batch_id)
+
+ggplot() +
+  geom_point(data = points_to_plot, mapping = aes(x = lon, y = lat, color = factor(batch_id %% 9 + 1))) +
+  scale_colour_brewer(palette = "Set1") +
+  coord_sf() +
+  theme_void() +
+  ggtitle("Batches")
+
+grid_centroids |> count(batch_id) |> pull(n) |> hist(main = "Number of points per batches")
+
+od_list <- vector("list", length(active_batches))
+```
+
+## Computing cycling travel-time matrix wit Valhalla
+
+To compute isochrones, we use the OpenStreetMap-Based Routing Service [Valhalla](https://github.com/valhalla/valhalla) and its R interface `valh`. We install a local version of the software using Docker following [this tutorial](https://cran.r-project.org/web/packages/valh/vignettes/install-valhalla.html).
+
+### Checking that Valhalla is up
+
+```{r}
+vl_status()
+```
+
+You might need to change some parameters in your configuration JSON file `valhalla.json` like `max_matrix_location_pairs` increased to something like 500,000. In order to avoir Out-Of-Memory problems, I force Valhalla to use only one thread with `docker run -t --name valhalla_server -e build_elevation=True -e server_threads=1 -e build_tiles=False -p 8002:8002 -v C:\Users\Terno\Documents\isochrones\routing-valhalla:/custom_files ghcr.io/valhalla/valhalla-scripted:latest`.
+
+```{r}
+for (idx in seq_along(active_batches)[44:length(active_batches)]) {
+  b_id <- active_batches[idx]
+  
+  batch_pts <- grid_centroids |> filter(batch_id == b_id)
+  if (nrow(batch_pts) == 0) next
+  
+  # 3. True metric buffer around the exact batch polygon (much tighter than a bbox!)
+  batch_poly_buffer <- macro_grid |>
+    filter(batch_id == b_id) |>
+    st_buffer(PRUNE_BUFFER_M)
+  
+  local_stations <- data |>
+    st_filter(batch_poly_buffer, .predicate = st_intersects) |>
+    rename(lon = X, lat = Y)
+  
+  SUB_CHUNK_SIZE <- 300 # Cap max tiles per single HTTP request to 300
+  sub_batches <- split(batch_pts, ceiling(seq_len(nrow(batch_pts)) / SUB_CHUNK_SIZE))
+  
+  sub_results <- lapply(sub_batches, function(sub_pts) {
+    mat_res <- vl_matrix(
+      src = local_stations[, c("lon", "lat")],
+      dst = sub_pts[, c("lon", "lat")],
+      costing = "bicycle"
+    )
+    
+    valid_idx <- which(!is.na(mat_res$durations) & mat_res$durations <= MAX_BIKE_MIN, arr.ind = TRUE)
+    if (nrow(valid_idx) == 0) return(NULL)
+    
+    tibble(
+      tile_id       = sub_pts$tile_id[valid_idx[, 2]],
+      connection_id = local_stations$connection_id[valid_idx[, 1]],
+      duration_min  = mat_res$durations[valid_idx]
+    )
+  })
+  
+  od_list[[idx]] <- bind_rows(sub_results)
+  
+  rm(mat_res, valid_idx)
+  if (idx %% 15 == 0) {
+    gc()
+    message(sprintf("Completed batch %d / %d — restarting Valhalla to free RAM...", idx, length(active_batches)))
+    system("docker restart valhalla_server")
+    Sys.sleep(4)
+  }
+}
+
+od_valid <- bind_rows(od_list)
+#rm(od_list)
+gc()
+```
+
+## Keeping only relevant stations
+
+Find all accessible lines for each tile and retain only closest station providing it.
+
+```{r}
+accessible_lines <- od_valid |>
+  left_join(station_df |> distinct(connection_id, station_id)) |>
+  left_join(lines_in_stations) |>
+  slice_min(duration_min, n = 1, by = c(tile_id, line_id)) 
+
+accessible_stations <- accessible_lines |>
+  summarise(nb_line = n(), .by = c(tile_id, station_id, duration_min))
+```
+
+## Computing distribution
+
+```{r}
+tile_to_station_distribution <- accessible_stations |>
+  mutate(p = nb_line * exp(-DECAY_BETA * duration_min)) |>
+  mutate(p = p / sum(p), .by = tile_id)
+```
+
+## Visualise
+
+### Example 1: Stations of a tile
+
+See example of one tile in Paris
+
+```{r}
+my_tile <- 80811
+
+example <- tile_to_station_distribution |>
+  filter(tile_id == my_tile) |>
+  arrange(duration_min) |>
+  left_join(station_df) |>
+  distinct(station_name, duration_min, nb_line, connection_id, p) |>
+  left_join(connection_df |> distinct(geometry, connection_id)) |>
+  mutate(geometry = st_jitter(geometry, amount = 50)) # apply gittering to avoid overlap
+example |> 
+  distinct(station_name, duration_min, nb_line, p)
+```
+
+```{r}
+library(ggspatial)
+library(prettymapr)
+library(ggrepel)
+
+example_plot <- example |> 
+  mutate(geometry = st_transform(geometry, crs = 4326)) |>
+  st_as_sf() |> filter(p >= 0.01)
+
+ggplot() +
+  annotation_map_tile(type = "osm", zoomin = 0) +
+  geom_sf(data = example_plot, size = 5, aes(color = 100 * p)) +
+  geom_sf(data = grid_hex |> filter(tile_id == my_tile) |> st_transform(crs = 4326), fill = alpha("red", 0.8)) +
+  geom_label_repel(
+    data = example_plot,
+    aes(label = station_name, geometry = geometry),
+    stat = "sf_coordinates",
+    size = 2.8,
+    fontface = "bold",
+    fill = alpha("white", 0.8),
+    box.padding = 0.4,
+    max.overlaps = Inf
+  ) +
+  scale_color_viridis_c(name = "Share (%)", trans = "log", label = function(x) sprintf("%.0f", x)) +
+  theme_void() +
+  ggtitle("A bin and its corresponding stations")
+```
+
+### Example 2: Bins of a station
+
+Second example with the Châtelet metro station
+
+```{r}
+my_station <- "100_110_165"
+example_2 <- tile_to_station_distribution |>
+  filter(station_id == my_station & p > 0.01)
+
+example_2_tiles <- example_2 |> left_join(grid_hex) |> 
+  mutate(geometry = st_transform(geometry, crs = 4326)) |>
+  st_as_sf()
+```
+
+```{r}
+ggplot() +
+  annotation_map_tile(type = "osm", zoomin = 0) +
+  geom_sf(data = example_2_tiles, aes(fill = 100 * p), alpha = 0.8) +
+  scale_fill_viridis_c(name = "Share (%)", trans = "log", label = function(x) sprintf("%.0f", x)) +
+  geom_sf(data = station_df |> filter(station_id == my_station) |> left_join(connection_df) |> st_as_sf(), size = 5, col = "red") +
+  theme_void() +
+  ggtitle("Bins with significant shares attributed to metro station Châtelet")
+```
+
+```{r}
+# ==============================================================================
+# 4. HIERARCHICAL LINE-LEVEL GROUPING + GRAVITY WEIGHTING
+# ==============================================================================
+# Ensure station-line mapping has no duplicate pairs
+station_lines_clean <- lines_connections_df |>
+  distinct(connection_id, line_id)
+
+tile_station_weights <- od_valid |>
+  # Join transit lines served by each station (1-to-many for multimodal hubs)
+  inner_join(station_lines_clean, by = "connection_id", relationship = "many-to-many") |>
+  
+  # STAGE 1: Intra-line winner — keep only the fastest station per line for each tile
+  group_by(tile_id, line_id) |>
+  slice_min(order_by = duration_min, n = 1, with_ties = FALSE) |>
+  ungroup() |>
+  
+  # STAGE 2: Inter-line gravity decay — weight competing lines by cycling time
+  group_by(tile_id) |>
+  mutate(
+    raw_weight = exp(-DECAY_BETA * duration_min),
+    line_share = raw_weight / sum(raw_weight)
+  ) |>
+  ungroup() |>
+  
+  # Aggregate back to (tile_id, connection_id): hubs sum the shares of all lines they win
+  group_by(tile_id, connection_id) |>
+  summarise(
+    station_share   = sum(line_share),
+    min_bike_min    = min(duration_min),
+    n_lines_won     = n(),
+    lines_won       = paste(sort(line_id), collapse = ", "),
+    .groups = "drop"
+  ) |>
+  left_join(
+    stations_sf |> st_drop_geometry() |> select(connection_id, connection_name, type, town),
+    by = "connection_id"
+  )
+
+# ==============================================================================
+# 5. SUMMARY OUTPUTS FOR MAPPING & ANALYSIS
+# ==============================================================================
+
+# A. Tile-level spatial summary (join back to grid_hex for choropleth mapping)
+grid_summary_sf <- tile_station_weights |>
+  group_by(tile_id) |>
+  summarise(
+    primary_station_id   = connection_id[which.max(station_share)],
+    primary_station_name = connection_name[which.max(station_share)],
+    primary_share        = max(station_share),
+    fastest_bike_min     = min(min_bike_min),
+    n_accessible_hubs    = n(),
+    total_lines_won      = sum(n_lines_won),
+    .groups = "drop"
+  ) |>
+  right_join(grid_hex, by = "tile_id") |>
+  st_as_sf()
+
+# B. Station-level weighted catchment area (in km² or hectares)
+# Each tile's area is split proportionally across its linked stations via `station_share`
+tile_area_ha <- as.numeric(st_area(grid_hex[1, ])) / 10000
+
+station_catchment_stats <- tile_station_weights |>
+  group_by(connection_id, connection_name, type, town) |>
+  summarise(
+    weighted_catchment_ha = sum(station_share) * tile_area_ha,
+    raw_catchment_ha      = n() * tile_area_ha,
+    avg_access_time_min   = weighted.mean(min_bike_min, w = station_share),
+    .groups = "drop"
+  ) |>
+  arrange(desc(weighted_catchment_ha))
 ```
