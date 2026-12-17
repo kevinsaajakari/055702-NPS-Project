@@ -1,0 +1,764 @@
+---
+title: "SFPCA"
+output: html_document
+---
+
+# Simplicial Functional PCA
+
+```{r, message=FALSE}
+rm(list = ls())
+
+library(tidyr)
+library(dplyr)
+library(fda)
+library(ggplot2)
+library(tidyverse)
+library(patchwork)
+library(plotly)
+library(sf)
+```
+
+### Settings
+
+```{r}
+apply_smoothing = TRUE;
+added_penalization_method = TRUE; # if you want to use my "added penalization method", otherwise a standard smoothing spline is applied and then the mean value of each smoothed curve is subtracted to force its integral to be 0.
+```
+
+### Datasets Loading
+
+```{r}
+hourly_distribution_df <- get(load("processed_data/hourly_distribution_df.rda"))
+connection_df <- get(load("processed_data/connection_df.rda"))
+station_df <-get(load("processed_data/station_df.rda"))
+
+rm(data)
+```
+
+### Convert to matrix
+
+```{r}
+time_grid <- hourly_distribution_df |>
+  distinct(time_slot) |>
+  arrange(time_slot) |>
+  pull(time_slot)
+
+wide_clr <- hourly_distribution_df |>
+  dplyr::select(station_id, day_cat, time_slot, percentage_entering_clr) |>
+  arrange(station_id, day_cat, time_slot) |>
+  pivot_wider(
+    names_from = time_slot,
+    values_from = percentage_entering_clr
+  )
+
+mat_clr <- wide_clr |>
+  dplyr::select(-station_id, -day_cat) |>
+  as.matrix()
+
+rownames(mat_clr) <- paste(wide_clr$station_id, wide_clr$day_cat, sep = "__")
+```
+
+We have now obtained a matrix of size 3750x18, whose rows represent unique combination of station_id and day_cat (i.e station_id_day_cat) and the columns represent the time slots. Each element of the matrix correspond to the value of the clr_distribution in station_id_day_cat, time_slot.
+
+### Smoothing clr curves with Smoothing Spline with Roughness and Zero-Integral Penalties
+
+We fit each curve on $[a,b] = [5, 22]$ using a penalized objective that balances data fit, smoothness, and a zero-integral preference:
+
+$$g(x) = \mathrm{clr}\{d(x)\}$$
+$$S(g)=\left\{ \sum_{i=1}^{n} \big(y_i - g(x_i)\big)^2 + \lambda \int_{a}^{b} \big(g''(t)\big)^2\, dt + \mu \left( \int_{a}^{b} g(t)\, dt \right)^2 \right\}$$
+$$g_{\mathrm {opt}}(x)=\arg\min_{g} S(g)$$
+
+* The **roughness penalty** ($\lambda$, selected via GCV) penalizes $\int_a^b (g''(t))^2\,dt$ to control curvature and prevent overly rapid fluctuations while remaining invariant to constant and linear shifts.
+* The **integral penalty** ($\mu$) adds $\mu \left(\int_a^b g(t)\,dt\right)^2$ to push the integral of each curve toward zero.
+
+Basis Choice
+
+While spline regression was introduced in class using the **truncated power basis** ($1, x, \dots, x^k$ and $(x - t_j)_+^k$), we implement the model in R using a **cubic B-spline basis** (`norder = 4`, degree $k = 3$) for better numerical stability when evaluating derivatives and integrals. It represents the same smooth piecewise-polynomial space with continuous function and derivatives up to order $k - 1$ at the knots.
+
+
+
+```{r}
+rng   <- range(time_grid)
+y_mat <- t(mat_clr) # dimensions: n_times x n_curves
+ 
+if (apply_smoothing) {
+  if(added_penalization_method){ 
+    # I use fda package, which has not be seen in lectures for splines, but is the only one allowing me to add my additional penalization term
+    
+    basis_ss <- create.bspline.basis(breaks = time_grid, norder = 4)
+    B <- eval.basis(time_grid, basis_ss)
+    R2 <- eval.penalty(basis_ss, Lfdobj = 2)
+  
+    const_fd <- fd(1, create.constant.basis(rng))
+    c_vec    <- as.vector(inprod(basis_ss, const_fd))
+  
+    # Integral penalty matrix: R0 = c_vec %*% t(c_vec)
+    R0 <- tcrossprod(c_vec)
+  
+    # Choose lambda via GCV
+    lambdas <- 10^seq(-6, 3, by = 0.5)
+    gcv_vals <- sapply(lambdas, \(l) {
+      mean(smooth.basis(time_grid, y_mat, fdPar(basis_ss, 2, l))$gcv, na.rm = TRUE)
+    })
+    best_lambda <- lambdas[which.min(gcv_vals)]
+  
+    # Final fit with smoothness penalty (best_lambda) + integral penalty (mu)
+    mu <- 1e4
+  
+    P_tot <- best_lambda * R2 + mu * R0
+    BtB   <- crossprod(B)
+    BtY   <- crossprod(B, y_mat)
+  
+    coefs_hat <- solve(BtB + P_tot, BtY)
+  
+    fd_clr   <- fd(coefs_hat, basis_ss)
+    eval_clr <- B %*% coefs_hat
+  
+    # Check: integrals of the fitted curves (should be ~ 0)
+    max(abs(as.vector(crossprod(c_vec, coefs_hat))))
+  } else {
+    # Uses only packages seen in lectures
+    
+    n        <- length(time_grid)
+    n_curves <- ncol(y_mat)
+   
+    # Choose a common effective df (hence a common lambda) via average GCV
+    df_grid <- seq(3, n - 2, length.out = 40)
+    gcv_vals <- sapply(df_grid, function(d) {
+      mean(vapply(seq_len(n_curves), function(j) {
+        smooth.spline(time_grid, y_mat[, j], df = d,
+                      all.knots = TRUE, cv = FALSE)$cv.crit 
+      }, numeric(1)))
+    })
+    best_df <- df_grid[which.min(gcv_vals)]
+   
+    smoothing_fits <- lapply(seq_len(n_curves), function(j) {
+      smooth.spline(time_grid, y_mat[, j], df = best_df,
+                    all.knots = TRUE, cv = FALSE)
+    })
+    best_lambda <- smoothing_fits[[1]]$lambda
+   
+    h    <- diff(time_grid)
+    fine <- sort(c(time_grid,
+                   as.vector(outer(c(0.25, 0.5, 0.75), h)) +
+                     rep(time_grid[-n], each = 3)))
+    eval_fine <- sapply(smoothing_fits, function(fit) predict(fit, x = fine)$y)
+   
+    basis_ss <- create.bspline.basis(breaks = time_grid, norder = 4)
+    fd_clr   <- smooth.basis(fine, eval_fine, basis_ss)$fd
+   
+    # Zero-integral constraint: subtract each curve's mean integral
+    knots <- c(rep(rng[1], 3), time_grid, rep(rng[2], 3))
+    c_vec <- diff(knots, lag = 4) / 4
+    shift <- as.vector(crossprod(c_vec, fd_clr$coefs)) / diff(rng)
+    fd_clr$coefs <- sweep(fd_clr$coefs, 2, shift)
+   
+    colnames(fd_clr$coefs) <- colnames(y_mat)
+   
+    # Check: integrals of the fitted curves (should be ~ 0)
+    print(max(abs(crossprod(c_vec, fd_clr$coefs))))
+    
+    eval_clr <- eval.fd(time_grid, fd_clr)
+    dimnames(eval_clr) <- dimnames(y_mat)
+  }
+} else {
+  basis_raw <- create.bspline.basis(rangeval = rng, nbasis = nrow(y_mat))
+  fd_clr    <- smooth.basis(time_grid, y_mat, basis_raw)$fd
+  eval_clr <- eval.fd(time_grid, fd_clr)
+  dimnames(eval_clr) <- dimnames(y_mat)
+}
+```
+
+
+```{r}
+set.seed(42)
+sample_idx <- sample(ncol(y_mat), 4)
+
+par(mfrow = c(2, 2), mar = c(4, 4, 2.5, 1))
+for (idx in sample_idx) {
+  plot(time_grid, y_mat[, idx], pch = 16, cex = 0.85, col = "grey45",
+       ylim = range(y_mat[, idx], eval_clr[, idx]),
+       xlab = "Time slot", ylab = "CLR value", main = colnames(y_mat)[idx])
+  lines(time_grid, eval_clr[, idx], col = "firebrick", lwd = 2)
+}
+```
+
+### Simplicial Functional PCA
+
+Also according to the paper, since we are already working on clr-transformed data, this reduces to a standard FPCA in L2 on the (above) smoothed curves.
+
+```{r}
+nharm     <- 6
+sfpca_res <- pca.fd(fd_clr, nharm = nharm, centerfns = TRUE)
+```
+
+```{r}
+# Explained and cumulative variance
+var_prop <- sfpca_res$varprop
+var_cum  <- cumsum(var_prop)
+
+data.frame(
+  SFPC         = paste0("SFPC", seq_along(var_prop)),
+  Eigenvalue   = round(sfpca_res$values[seq_along(var_prop)], 4),
+  Var_Explained = round(var_prop * 100, 2),
+  Var_Cum      = round(var_cum * 100, 2)
+)
+
+scores_sfpc <- as.data.frame(sfpca_res$scores)
+names(scores_sfpc) <- paste0("SFPC", seq_len(nharm))
+
+df_scores <- wide_clr |>
+  dplyr::select(station_id, day_cat) |>
+  dplyr::bind_cols(scores_sfpc)
+```
+
+```{r}
+
+k <- 3
+harm_3  <- sfpca_res$harmonics[1:k]
+mean_fd <- sfpca_res$meanfd
+
+stopifnot(isTRUE(all.equal(as.numeric(harm_3$basis$rangeval), as.numeric(range(time_grid)))))
+
+harm_eval <- eval.fd(time_grid, harm_3)
+mean_eval <- as.vector(eval.fd(time_grid, mean_fd))
+```
+
+### Select the number of Principal Components
+
+```{r}
+# Explained variance table
+var_prop <- sfpca_res$varprop
+var_cum  <- cumsum(var_prop)
+
+pc_summary <- data.frame(
+  SFPC          = paste0("SFPC", seq_along(var_prop)),
+  Eigenvalue    = round(sfpca_res$values[seq_along(var_prop)], 4),
+  Var_Explained = round(var_prop * 100, 2),
+  Var_Cum       = round(var_cum * 100, 2)
+)
+pc_summary
+
+# Scree plot & Cumulated variance
+par(mfrow = c(1, 2))
+
+plot(
+  seq_along(var_prop), var_prop * 100,
+  type = "b", pch = 16, col = "firebrick", lwd = 2,
+  xlab = "Component (SFPC)", ylab = "Explained variance (%)",
+  main = "Scree Plot"
+)
+
+plot(
+  seq_along(var_cum), var_cum * 100,
+  type = "b", pch = 16, col = "steelblue", lwd = 2,
+  ylim = c(0, 100),
+  xlab = "Number of components (k)", ylab = "Cumulated variance (%)",
+  main = "Cumulated variance"
+)
+abline(h = c(80, 90, 95), lty = 2, col = "grey50")
+
+```
+
+We decided to take only the first three components (elbow method), reaching a cumulated explained variance slightly higher than 90%.
+
+### Selected SFPC visualization
+
+```{r}
+k <- 3
+
+score_3 <- sfpca_res$scores[, 1:k, drop = FALSE]
+colnames(score_3) <- paste0("SFPC", 1:k)
+
+harm_3 <- sfpca_res$harmonics[1:k]
+eig_3  <- sfpca_res$values[1:k]
+mean_fd <- sfpca_res$meanfd
+
+harm_eval <- eval.fd(time_grid, harm_3)
+mean_eval <- as.vector(eval.fd(time_grid, mean_fd))
+
+par(mfrow = c(1, 3), mar = c(4, 4, 2.5, 1))
+for (j in 1:k) {
+  plot(
+    time_grid, harm_eval[, j],
+    type = "b", pch = 16, col = "navy", lwd = 2,
+    xlab = "Time slot",
+    ylab = paste0("Autofunction clr ", j),
+    main = paste0("SFPC", j, " (", round(sfpca_res$varprop[j] * 100, 1), "% var)")
+  )
+  abline(h = 0, lty = 2, col = "grey50")
+}
+par(mfrow = c(1, 1))
+```
+
+### Principal Components as perturbation of the mean
+
+$$
+X_j(t) = \mu(t) \pm c\sqrt{\lambda_j}\phi_j(t)
+$$ Where:
+
+- $\mu(t)$: is the mean density
+- $\phi_j(t)$: is the j-th eigenfunction
+- $\lambda_j$: the the j-th eigenvalue
+- $c$: is the number of standard deviations
+
+```{r}
+par(mfrow = c(1, 3), mar = c(4, 4, 2.5, 1))
+
+for (j in 1:k) {
+
+  variation <- sqrt(eig_3[j]) * harm_eval[, j]
+
+  upper <- mean_eval + variation
+  lower <- mean_eval - variation
+
+  plot(
+    time_grid, mean_eval,
+    type = "l",
+    lwd = 2,
+    col = "black",
+    ylim = range(c(lower, upper)),
+    xlab = "Time slot",
+    ylab = "CLR value",
+    main = paste0(
+      "SFPC", j, " (",
+      round(sfpca_res$varprop[j] * 100, 1),
+      "% var)"
+    )
+  )
+
+  lines(time_grid, upper, col = "red", lty = 2, lwd = 2)
+  lines(time_grid, lower, col = "blue", lty = 2, lwd = 2)
+
+  legend(
+    "topright",
+    legend = c("Mean", "+1 SD", "-1 SD"),
+    col = c("black", "red", "blue"),
+    lty = c(1, 2, 2),
+    bty = "n"
+  )
+}
+
+par(mfrow = c(1, 1))
+
+```
+### Save Results
+
+```{r}
+save(sfpca_res, score_3, harm_3,
+     file = "processed_data/sfpca_results.rda")
+```
+
+## Scores Visualizations along Covariates
+
+### Pre-step: Re-joining connection_df on connection_id to take the covariates
+
+```{r}
+df_sfpc <- wide_clr |>
+  dplyr::select(station_id, day_cat) |>
+  dplyr::bind_cols(as.data.frame(score_3))
+
+df_sfpc |>
+  dplyr::group_by(day_cat) |>
+  dplyr::summarise(
+    dplyr::across(dplyr::starts_with("SFPC"), list(mean = mean, sd = sd), .names = "{.col}_{.fn}"),
+    .groups = "drop"
+  )
+
+```
+
+### SFPCA scores by day category
+
+```{r}
+scores_long <- df_sfpc |>
+  pivot_longer(
+    cols = starts_with("SFPC"),
+    names_to = "PC",
+    values_to = "score"
+  )
+
+ggplot(scores_long, aes(
+  x = day_cat,
+  y = score,
+  fill = day_cat
+)) +
+  geom_boxplot(alpha = 0.7, outlier.alpha = 0.3) +
+  facet_wrap(~PC, scales = "free_y") +
+  geom_hline(yintercept = 0, linetype = "dashed") +
+  labs(
+    title = "SFPCA scores by day category",
+    x = "Day category",
+    y = "S. Functional principal component score"
+  ) +
+  theme_minimal() +
+  theme(legend.position = "none")
+```
+
+```{r}
+hourly_joined_df <- dplyr::left_join(
+  hourly_distribution_df,
+  station_df,
+  by = "station_id"
+)
+hourly_joined_df <- dplyr::left_join(
+  hourly_joined_df,
+  connection_df,
+  by = "connection_id"
+)
+```
+
+```{r}
+
+# Table for each curve (1 row per couple station_id + day_cat)
+curve_meta <- hourly_joined_df |>
+  dplyr::distinct(
+    station_id, day_cat, connection_id,
+    connection_name, town, postal_code, type, X, Y
+  )
+
+# Union with the scores
+df_sfpc_meta <- wide_clr |>
+  dplyr::select(station_id, day_cat) |>
+  dplyr::bind_cols(as.data.frame(score_3)) |>
+  dplyr::left_join(curve_meta, by = c("station_id", "day_cat"))
+```
+
+```{r}
+# Scores mean for each day_cat and for connection type
+df_sfpc_meta |>
+  dplyr::group_by(day_cat, type) |>
+  dplyr::summarise(
+    n = dplyr::n(),
+    dplyr::across(dplyr::starts_with("SFPC"), mean, .names = "mean_{.col}"),
+    .groups = "drop"
+  )
+```
+
+### station_type visualization of SFPC
+
+```{r}
+type_scores_long <- df_sfpc_meta |>
+  group_by(type) |>
+  mutate(type_label = paste0(type, "\n(n=", n(), ")")) |>
+  ungroup() |>
+  mutate(type_label = reorder(type_label, as.numeric(factor(type)))) |>
+  pivot_longer(
+    cols = starts_with("SFPC"),
+    names_to = "PC",
+    values_to = "score"
+  )
+
+ggplot(type_scores_long, aes(
+  x = type_label,
+  y = score,
+  fill = type
+)) +
+  geom_boxplot(alpha = 0.7, outlier.alpha = 0.3) +
+  facet_wrap(~PC, scales = "free_y") +
+  geom_hline(yintercept = 0, linetype = "dashed") +
+  labs(
+    title = "FPCA scores by connection type",
+    x = "Connection type",
+    y = "Functional principal component score"
+  ) +
+  theme_minimal() +
+  theme(legend.position = "none", axis.text.x = element_text(angle = 50, hjust = 1))
+```
+
+### day_cat visualization in the space of selected SPFCs
+
+```{r}
+
+plot_ly(
+  df_sfpc_meta,
+  x = ~SFPC1,
+  y = ~SFPC2,
+  z = ~SFPC3,
+  type = "scatter3d",
+  mode = "markers",
+  color = ~day_cat,
+  colors = "Set1",
+  text = ~station_id,
+  hovertemplate = paste(
+    "Station: %{text}<br>",
+    "SFPC1: %{x:.3f}<br>",
+    "SFPC2: %{y:.3f}<br>",
+    "SFPC3: %{z:.3f}<extra></extra>"
+  ),
+  marker = list(size = 4, opacity = 0.75)
+) |>
+  layout(
+    title = "Stations in Functional Principal Component Space",
+    scene = list(
+      xaxis = list(title = "SFPC1"),
+      yaxis = list(title = "SFPC2"),
+      zaxis = list(title = "SFPC3")
+    )
+  )
+```
+
+### Spatial visualization of SFPC
+
+In this plot every point corresponds to an unique pair of (station_id, day_cat).
+NOTE: this is not the same as the following plots with Ile de France region, where each column corresponds to an unique station_id (there is a group by station_id, averaging the scores for each day_cat corresponding to that station).
+
+```{r}
+
+make_sfpc_3d <- function(data, z_col, title_txt, z_title) {
+  z_vals <- data[[z_col]]
+
+  plot_ly(
+    data = data,
+    x = ~X,
+    y = ~Y,
+    z = z_vals,
+    text = ~station_id,
+    customdata = ~day_cat,
+    type = "scatter3d",
+    mode = "markers",
+    marker = list(
+      size = 3,
+      color = z_vals,
+      colorscale = "RdBu",
+      reversescale = TRUE,
+      colorbar = list(title = z_col),
+      showscale = TRUE
+    ),
+    hovertemplate = paste0(
+      "<b>station_id:</b> %{text}<br>",
+      "<b>day_cat:</b> %{customdata}<br>",
+      "<b>Longitude:</b> %{x:.4f}<br>",
+      "<b>Latitude:</b> %{y:.4f}<br>",
+      "<b>", z_title, ":</b> %{z:.3f}",
+      "<extra></extra>"
+    )
+  ) |>
+    layout(
+      title = title_txt,
+      scene = list(
+        xaxis = list(title = "Longitude"),
+        yaxis = list(title = "Latitude"),
+        zaxis = list(title = z_title)
+      )
+    )
+}
+
+p1 <- make_sfpc_3d(df_sfpc_meta, "SFPC1", "Spatial Distribution of SFPC1", "SFPC1 score")
+p2 <- make_sfpc_3d(df_sfpc_meta, "SFPC2", "Spatial Distribution of SFPC2", "SFPC2 score")
+p3 <- make_sfpc_3d(df_sfpc_meta, "SFPC3", "Spatial Distribution of SFPC3", "SFPC3 score")
+
+p1
+p2
+p3
+```
+
+
+
+The plots show the geographical distribution of the first three Spatial Functional Principal Component (SFPC) scores across stations. Each station is represented by its longitude and latitude, while the vertical position and color indicate its corresponding SFPC score (taken grouping by station_id and averaging on day_cat). Interactive tooltips provide additional information, including station ID, day category, coordinates, and component score.
+
+
+```{r}
+# Downloads the Île-de-France departmental boundaries from the GISCO database.
+# This step only needs to be performed once.
+idf <- giscoR::gisco_get_nuts(country = "France", nuts_level = 3,
+                              year = "2024", resolution = "01", epsg = "4326") |>
+  filter(startsWith(NUTS_ID, "FR10")) |>
+  st_transform(2154)
+
+# Slightly moves overlapping columns apart without changing their values.
+# This is useful when multiple stations share identical or very close coordinates.
+separate_columns <- function(xy, min_dist, iter = 300) {
+  k <- seq_len(nrow(xy))
+  x <- xy[, 1] + cos(k)   # 1 m displacement to separate identical coordinates
+  y <- xy[, 2] + sin(k)
+
+  for (it in seq_len(iter)) {
+    dx <- outer(x, x, "-")
+    dy <- outer(y, y, "-")
+    d <- sqrt(dx^2 + dy^2)
+    push <- pmax(min_dist - d, 0) / d
+    diag(push) <- 0
+
+    if (max(push * d, na.rm = TRUE) < 10) break  # Stop when overlap is below 10 m
+
+    x <- x + 0.3 * rowSums(push * dx)
+    y <- y + 0.3 * rowSums(push * dy)
+  }
+
+  cbind(x, y)
+}
+
+# Creates an interactive 3D map of Île-de-France, representing station-level
+# SFPC scores as vertical cylinders.
+#
+# Parameters:
+#   df          : Data frame containing station coordinates and SFPC scores.
+#   sfpc_col    : SFPC component to visualize (e.g. SFPC1, SFPC2, SFPC3).
+#   day_filter  : Optional filter to select a specific day category.
+#   departments : Spatial polygons representing the departmental boundaries.
+#   names_df    : Data frame containing station connection names.
+#   radius      : Radius of the cylinders, expressed in meters.
+#   relief      : Controls the vertical exaggeration of the 3D visualization.
+make_idf_pile_map <- function(df, sfpc_col = "SFPC1", day_filter = NULL,
+                              departments = idf,
+                              names_df = hourly_joined_df,
+                              radius = 600,
+                              relief = 0.6) {
+
+  # Removes observations with missing coordinates or SFPC scores.
+  df <- filter(df, !is.na(X), !is.na(Y), !is.na(.data[[sfpc_col]]))
+
+  # Computes the maximum absolute SFPC score across all day categories.
+  # This ensures a consistent color and height scale across different plots.
+  lim <- df |>
+    group_by(across(any_of(c("station_id", "day_cat")))) |>
+    summarise(v = mean(.data[[sfpc_col]]), .groups = "drop") |>
+    pull(v) |> abs() |> max()
+
+  # Optionally selects a specific day category.
+  if (!is.null(day_filter)) df <- filter(df, day_cat == day_filter)
+
+  # Aggregates observations at station level, computing the mean SFPC score
+  # and retaining the geographical coordinates and associated town names.
+  pts <- df |>
+    group_by(station_id) |>
+    summarise(X = first(X), Y = first(Y),
+              val = mean(.data[[sfpc_col]]),
+              town = paste(unique(na.omit(town)), collapse = ", "),
+              .groups = "drop")
+
+  # Creates a lookup table containing one connection name per station.
+  # Multiple connection names are concatenated when available.
+  station_names <- names_df |>
+    ungroup() |>
+    distinct(station_id, connection_name) |>
+    group_by(station_id = as.character(station_id)) |>
+    summarise(connection_name = paste(na.omit(connection_name), collapse = ", "),
+              .groups = "drop")
+
+  # Joins the connection names to the station-level dataset.
+  pts <- pts |>
+    mutate(station_id = as.character(station_id)) |>
+    left_join(station_names, by = "station_id")
+
+  # Converts geographical coordinates into the Lambert-93 projected
+  # coordinate system, which uses meters and is suitable for France.
+  # The coordinates are then slightly adjusted to avoid overlapping cylinders.
+  xy <- st_as_sf(pts, coords = c("X", "Y"), crs = 4326) |>
+    st_transform(2154) |> st_coordinates()
+
+  xy <- separate_columns(xy, 2.1 * radius)
+
+  # Creates the grey map background by merging departmental polygons
+  # and triangulating their geometry for 3D rendering.
+  polys <- st_cast(st_cast(st_union(departments), "MULTIPOLYGON"), "POLYGON")
+  p <- plot_ly()
+
+  for (poly in polys) {
+    v <- poly[[1]][-nrow(poly[[1]]), ]   # Extracts the outer polygon boundary
+    tri <- matrix(decido::earcut(v), ncol = 3, byrow = TRUE) - 1
+
+    p <- add_trace(p, type = "mesh3d", x = v[, 1], y = v[, 2],
+                   z = rep(0, nrow(v)), i = tri[, 1], j = tri[, 2], k = tri[, 3],
+                   facecolor = rep("#d9d9d9", nrow(tri)), opacity = 0.6,
+                   lighting = list(ambient = 1, diffuse = 0, specular = 0),
+                   hoverinfo = "skip", inherit = FALSE)
+  }
+
+  # Draws the departmental boundaries as grey lines on the map.
+  for (g in st_geometry(departments)) {
+    cc <- st_coordinates(g)
+
+    for (ring in split(seq_len(nrow(cc)),
+                       interaction(as.data.frame(cc[, -(1:2)]), drop = TRUE))) {
+      p <- add_trace(p, type = "scatter3d", mode = "lines",
+                     x = cc[ring, 1], y = cc[ring, 2], z = rep(0, length(ring)),
+                     line = list(color = "#777777", width = 2),
+                     hoverinfo = "skip", inherit = FALSE)
+    }
+  }
+
+  # Defines the geometry of the station cylinders using triangular meshes.
+  # Positive SFPC scores extend upwards, while negative scores extend downwards.
+  a <- seq(0, 2 * pi, length.out = 25)[-25]
+  s <- 0:23
+  nx <- (s + 1) %% 24
+
+  tri <- rbind(cbind(s, nx, 24 + nx), cbind(s, 24 + nx, 24 + s),
+               cbind(24 + s, 24 + nx, 48))
+
+  # Defines a diverging color scale ranging from blue (negative scores)
+  # through white (zero) to red (positive scores).
+  colour_of <- scales::col_numeric(
+    c("#2166ac", "#92c5de", "#f7f7f7", "#f4a582", "#b2182b"), c(-lim, lim))
+
+  # Creates one 3D cylinder for each station.
+  # Cylinder height and color represent the corresponding SFPC score.
+  for (n in seq_len(nrow(pts))) {
+    h <- pts$val[n] / lim
+
+    p <- add_trace(p, type = "mesh3d",
+                   x = c(rep(xy[n, 1] + radius * cos(a), 2), xy[n, 1]),
+                   y = c(rep(xy[n, 2] + radius * sin(a), 2), xy[n, 2]),
+                   z = c(rep(0, 24), rep(h, 25)),
+                   i = tri[, 1], j = tri[, 2], k = tri[, 3],
+                   facecolor = rep(colour_of(pts$val[n]), nrow(tri)),
+                   flatshading = TRUE,
+
+                   # Displays station information and its SFPC score on hover.
+                   text = sprintf("%s<br>Station: %s<br>Connection: %s<br>%s: %+.3f",
+                                  pts$town[n], pts$station_id[n],
+                                  coalesce(pts$connection_name[n], "-"),
+                                  sfpc_col, pts$val[n]),
+                   hoverinfo = "text", inherit = FALSE)
+  }
+
+  # Computes the geographical bounding box to adjust the map proportions.
+  bb <- st_bbox(departments)
+  dx <- bb[["xmax"]] - bb[["xmin"]]
+  dy <- bb[["ymax"]] - bb[["ymin"]]
+  off <- list(visible = FALSE)
+
+  # Configures the final 3D visualization, including title, camera position,
+  # axis visibility and aspect ratio.
+  layout(p,
+    title = paste("Île-de-France:", sfpc_col, day_filter),
+    showlegend = FALSE,
+    scene = list(
+      xaxis = off, yaxis = off, zaxis = c(off, list(range = c(-1.05, 1.05))),
+      aspectmode = "manual",
+      aspectratio = list(x = 1.7 * dx / max(dx, dy), y = 1.7 * dy / max(dx, dy),
+                         z = relief),
+      camera = list(eye = list(x = 0, y = -1.3, z = 0.8))
+    )
+  )
+}
+
+# Generates three interactive maps, one for each of the first three SFPCs.
+make_idf_pile_map(df_sfpc_meta, sfpc_col = "SFPC1")
+make_idf_pile_map(df_sfpc_meta, sfpc_col = "SFPC2")
+make_idf_pile_map(df_sfpc_meta, sfpc_col = "SFPC3")
+```
+
+## SFPC Interpretation
+
+### First Component (SFPC1)
+
+Morning/Periphery vs. Evening/Center/Holidays Temporal profile: Negative in the morning (5:00–10:00) and positive later in the day, peaking at 22:00. Because the data are clr-transformed hourly distributions, higher positive scores indicate greater relative weight in evening/night hours compared to the station's average, while negative scores indicate greater relative weight in the morning.
+
+Space and day type: More positive in Paris and on holidays/non-working days, and more negative in the periphery and on weekdays.
+
+**Possible interpretation**: Captures the contrast between morning commuter outflow from outer/residential areas (stronger on weekdays and in peripheral zones) and evening/leisure activity in the urban core (stronger in Paris and on holidays, peaking around 22:00).
+
+### Second Component (SFPC2)
+
+Commuter Bimodality and Evening Peaks Temporal profile: Multi-phase pattern: negative around 5:00, positive around 7:00–8:00, negative from 10:00 to 15:00, positive again from 16:00 to 19:00, and peaking at 22:00.
+
+Space, day type, and stations: More positive on weekdays and negative on holidays. mixed values elsewhere on the map.
+
+### Third Component (SFPC3)
+
+Outer Day Tails (Dawn/Evening) vs. Core Daytime Hours Temporal profile: Positive at 5:00–6:00, negative through much of the day, and positive again from 19:00 to 22:00, with little change between weekdays and holidays.
+
+Space and stations: Strongly negative at outer/regional/branch or terminus stations such as Le Plessis-Chenet, Chars, Provins, Boutigny, Villabé, Auvers-sur-Oise, Gazeran.
+
