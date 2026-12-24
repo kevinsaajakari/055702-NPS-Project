@@ -516,7 +516,7 @@ ggplot(
 ```{r}
 grid_hex_living <- iris_filtered_living |>
   mutate(iris_area = units::drop_units(st_area(geometry))) |>
-  st_intersection(grid_hex_filtered) |>
+  st_intersection(grid_hex) |>
   mutate(
     prop_of_iris = units::drop_units(st_area(geometry)) / iris_area,
     nb_lwpt = prop_of_iris * nb_lwpt,
@@ -584,7 +584,7 @@ lycee_df <- read_sf("source_data/les_etablissements_d_enseignement_des_1er_et_2d
 Joining over hexagonal grid
 
 ```{r}
-grid_hex_studying_lycee <- grid_hex_filtered |>
+grid_hex_studying_lycee <- grid_hex |>
   st_join(lycee_df) |>
   st_drop_geometry() |>
   replace_na(list(nb_lyceens = 0)) |>
@@ -646,7 +646,7 @@ head(uni_df)
 Joining over hexagonal grid
 
 ```{r}
-grid_hex_studying_student <- grid_hex_filtered |>
+grid_hex_studying_student <- grid_hex |>
   st_join(uni_df) |>
   st_drop_geometry() |>
   replace_na(list(nb_students = 0)) |>
@@ -775,7 +775,7 @@ establishment_df <- establishment_df |>
 ## Computing number of jobs for each hexagonal grid
 
 ```{r}
-grid_hex_jobs <- grid_hex_filtered |>
+grid_hex_jobs <- grid_hex |>
   st_join(
     establishment_df |>
       dplyr::select(nb_employees_corrected, geometry) |>
@@ -885,7 +885,7 @@ connection_df <- connection_df |>
   mutate(depth_Simplicial = mrfDepth::sdepth(connection_coords)$depthZ)
 ```
 
-???
+Visualise
 
 ```{r}
 mrainbowplot(connection_coords, connection_df$depth_Simplicial)
@@ -907,13 +907,20 @@ The Tukey depth gives a wider range of values to the most central and outward co
 covariates <- station_df |>
   dplyr::select(station_id, connection_id) |>
   left_join(connection_df |> dplyr::select(connection_id, depth_Tukey)) |>
-  dplyr::select(!c(connection_id, geometry)) |>
+  dplyr::select(!c(connection_id)) |>
   full_join(population_covariates) |>
   {\(.) {replace(.,is.na(.),0)}}()
 ```
 
-Saving
+# Saving
 
 ```{r}
 save_csv(covariates, "covariates.csv")
+```
+
+We also save the other results because once we add new stations, we have to recompute the area of influence of some stations and thus their covariates
+
+```{r}
+save_csv(od_valid, "station_grid_time_distances.csv")
+st_write(grid_hex |> full_join(grid_hex_covariates), "processed_data/grid_hex_with_covariates.geojson")
 ```
