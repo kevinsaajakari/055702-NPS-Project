@@ -922,5 +922,5 @@ We also save the other results because once we add new stations, we have to reco
 
 ```{r}
 save_csv(od_valid, "station_grid_time_distances.csv")
-st_write(grid_hex |> full_join(grid_hex_covariates), "processed_data/grid_hex_with_covariates.geojson")
+st_write(grid_hex |> full_join(grid_hex_covariates), "processed_data/grid_hex_with_covariates.gpkg")
 ```
