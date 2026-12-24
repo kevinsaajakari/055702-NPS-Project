@@ -16,6 +16,13 @@ library(tidyverse)
 library(patchwork)
 library(plotly)
 library(sf)
+library(compositions)
+```
+
+```{r}
+path_processed = "processed_data"
+
+save_csv <- function(data, file_name) write.csv(data, paste(path_processed, file_name, sep = "/"), row.names = FALSE)
 ```
 
 ### Settings
@@ -55,7 +62,11 @@ mat_clr <- wide_clr |>
   dplyr::select(-station_id, -day_cat) |>
   as.matrix()
 
-rownames(mat_clr) <- paste(wide_clr$station_id, wide_clr$day_cat, sep = "__")
+label_df <- wide_clr |>
+  dplyr::select(station_id, day_cat) |>
+  mutate(curve_id = paste(station_id, day_cat, sep = "__"))
+
+rownames(mat_clr) <- label_df$curve_id
 ```
 
 We have now obtained a matrix of size 3750x18, whose rows represent unique combination of station_id and day_cat (i.e station_id_day_cat) and the columns represent the time slots. Each element of the matrix correspond to the value of the clr_distribution in station_id_day_cat, time_slot.
@@ -64,18 +75,14 @@ We have now obtained a matrix of size 3750x18, whose rows represent unique combi
 
 We fit each curve on $[a,b] = [5, 22]$ using a penalized objective that balances data fit, smoothness, and a zero-integral preference:
 
-$$g(x) = \mathrm{clr}\{d(x)\}$$
-$$S(g)=\left\{ \sum_{i=1}^{n} \big(y_i - g(x_i)\big)^2 + \lambda \int_{a}^{b} \big(g''(t)\big)^2\, dt + \mu \left( \int_{a}^{b} g(t)\, dt \right)^2 \right\}$$
-$$g_{\mathrm {opt}}(x)=\arg\min_{g} S(g)$$
+$$g(x) = \mathrm{clr}\{d(x)\}$$ $$S(g)=\left\{ \sum_{i=1}^{n} \big(y_i - g(x_i)\big)^2 + \lambda \int_{a}^{b} \big(g''(t)\big)^2\, dt + \mu \left( \int_{a}^{b} g(t)\, dt \right)^2 \right\}$$ $$g_{\mathrm {opt}}(x)=\arg\min_{g} S(g)$$
 
-* The **roughness penalty** ($\lambda$, selected via GCV) penalizes $\int_a^b (g''(t))^2\,dt$ to control curvature and prevent overly rapid fluctuations while remaining invariant to constant and linear shifts.
-* The **integral penalty** ($\mu$) adds $\mu \left(\int_a^b g(t)\,dt\right)^2$ to push the integral of each curve toward zero.
+- The **roughness penalty** ($\lambda$, selected via GCV) penalizes $\int_a^b (g''(t))^2\,dt$ to control curvature and prevent overly rapid fluctuations while remaining invariant to constant and linear shifts.
+- The **integral penalty** ($\mu$) adds $\mu \left(\int_a^b g(t)\,dt\right)^2$ to push the integral of each curve toward zero.
 
 Basis Choice
 
 While spline regression was introduced in class using the **truncated power basis** ($1, x, \dots, x^k$ and $(x - t_j)_+^k$), we implement the model in R using a **cubic B-spline basis** (`norder = 4`, degree $k = 3$) for better numerical stability when evaluating derivatives and integrals. It represents the same smooth piecewise-polynomial space with continuous function and derivatives up to order $k - 1$ at the knots.
-
-
 
 ```{r}
 rng   <- range(time_grid)
@@ -169,17 +176,18 @@ if (apply_smoothing) {
 }
 ```
 
-
 ```{r}
 set.seed(42)
 sample_idx <- sample(ncol(y_mat), 4)
 
 par(mfrow = c(2, 2), mar = c(4, 4, 2.5, 1))
+
 for (idx in sample_idx) {
-  plot(time_grid, y_mat[, idx], pch = 16, cex = 0.85, col = "grey45",
-       ylim = range(y_mat[, idx], eval_clr[, idx]),
-       xlab = "Time slot", ylab = "CLR value", main = colnames(y_mat)[idx])
-  lines(time_grid, eval_clr[, idx], col = "firebrick", lwd = 2)
+  plotfit.fd(y_mat, time_grid, fd_clr, index = idx, xlab = "Time slot", ylab = "CLR value", col = "grey45", lwd = 2, cex.pch = 0.85)
+  # plot(time_grid, y_mat[, idx], pch = 16, cex = 0.85, col = "grey45",
+  #     ylim = range(y_mat[, idx], eval_clr[, idx]),
+  #     xlab = "Time slot", ylab = "CLR value", main = colnames(y_mat)[idx])
+  #lines(time_grid, eval_clr[, idx], col = "firebrick", lwd = 2)
 }
 ```
 
@@ -210,18 +218,6 @@ names(scores_sfpc) <- paste0("SFPC", seq_len(nharm))
 df_scores <- wide_clr |>
   dplyr::select(station_id, day_cat) |>
   dplyr::bind_cols(scores_sfpc)
-```
-
-```{r}
-
-k <- 3
-harm_3  <- sfpca_res$harmonics[1:k]
-mean_fd <- sfpca_res$meanfd
-
-stopifnot(isTRUE(all.equal(as.numeric(harm_3$basis$rangeval), as.numeric(range(time_grid)))))
-
-harm_eval <- eval.fd(time_grid, harm_3)
-mean_eval <- as.vector(eval.fd(time_grid, mean_fd))
 ```
 
 ### Select the number of Principal Components
@@ -277,7 +273,7 @@ mean_fd <- sfpca_res$meanfd
 harm_eval <- eval.fd(time_grid, harm_3)
 mean_eval <- as.vector(eval.fd(time_grid, mean_fd))
 
-par(mfrow = c(1, 3), mar = c(4, 4, 2.5, 1))
+par(mfrow = c(1, k), mar = c(4, 4, 2.5, 1))
 for (j in 1:k) {
   plot(
     time_grid, harm_eval[, j],
@@ -293,6 +289,8 @@ par(mfrow = c(1, 1))
 
 ### Principal Components as perturbation of the mean
 
+In the CLR space
+
 $$
 X_j(t) = \mu(t) \pm c\sqrt{\lambda_j}\phi_j(t)
 $$ Where:
@@ -300,10 +298,16 @@ $$ Where:
 - $\mu(t)$: is the mean density
 - $\phi_j(t)$: is the j-th eigenfunction
 - $\lambda_j$: the the j-th eigenvalue
-- $c$: is the number of standard deviations
+- $c$: is the number of standard deviations (here $c=1$)
+
+We apply the inverse CLR transform to get a distributional interpretation
+
+$$
+\tilde X _j(t) \propto  \tilde \mu(t) \times \tilde \phi_j(t)^{ \pm c\sqrt{\lambda_j}}
+$$
 
 ```{r}
-par(mfrow = c(1, 3), mar = c(4, 4, 2.5, 1))
+par(mfrow = c(1, k), mar = c(4, 4, 2.5, 1))
 
 for (j in 1:k) {
 
@@ -313,13 +317,13 @@ for (j in 1:k) {
   lower <- mean_eval - variation
 
   plot(
-    time_grid, mean_eval,
+    time_grid, clrInv(mean_eval),
     type = "l",
     lwd = 2,
     col = "black",
-    ylim = range(c(lower, upper)),
+    ylim = range(c(clrInv(lower), clrInv(upper))),
     xlab = "Time slot",
-    ylab = "CLR value",
+    ylab = "Proportion",
     main = paste0(
       "SFPC", j, " (",
       round(sfpca_res$varprop[j] * 100, 1),
@@ -327,8 +331,8 @@ for (j in 1:k) {
     )
   )
 
-  lines(time_grid, upper, col = "red", lty = 2, lwd = 2)
-  lines(time_grid, lower, col = "blue", lty = 2, lwd = 2)
+  lines(time_grid, clrInv(upper), col = "red", lty = 2, lwd = 2)
+  lines(time_grid, clrInv(lower), col = "blue", lty = 2, lwd = 2)
 
   legend(
     "topright",
@@ -342,11 +346,17 @@ for (j in 1:k) {
 par(mfrow = c(1, 1))
 
 ```
+
 ### Save Results
 
 ```{r}
 save(sfpca_res, score_3, harm_3,
      file = "processed_data/sfpca_results.rda")
+save_csv(
+  label_df |>
+    bind_cols(as.data.frame(score_3)),
+  "sfpc_scores.csv"
+)
 ```
 
 ## Scores Visualizations along Covariates
@@ -499,8 +509,7 @@ plot_ly(
 
 ### Spatial visualization of SFPC
 
-In this plot every point corresponds to an unique pair of (station_id, day_cat).
-NOTE: this is not the same as the following plots with Ile de France region, where each column corresponds to an unique station_id (there is a group by station_id, averaging the scores for each day_cat corresponding to that station).
+In this plot every point corresponds to an unique pair of (station_id, day_cat). NOTE: this is not the same as the following plots with Ile de France region, where each column corresponds to an unique station_id (there is a group by station_id, averaging the scores for each day_cat corresponding to that station).
 
 ```{r}
 
@@ -552,18 +561,12 @@ p2
 p3
 ```
 
-
-
 The plots show the geographical distribution of the first three Spatial Functional Principal Component (SFPC) scores across stations. Each station is represented by its longitude and latitude, while the vertical position and color indicate its corresponding SFPC score (taken grouping by station_id and averaging on day_cat). Interactive tooltips provide additional information, including station ID, day category, coordinates, and component score.
 
-
 ```{r}
-# Downloads the Île-de-France departmental boundaries from the GISCO database.
-# This step only needs to be performed once.
-idf <- giscoR::gisco_get_nuts(country = "France", nuts_level = 3,
-                              year = "2024", resolution = "01", epsg = "4326") |>
-  filter(startsWith(NUTS_ID, "FR10")) |>
-  st_transform(2154)
+# Get the boundaries of "intertowns", a subdivision of Île-de-France that has a good compromise between size and precision
+intertown_sf <- read_sf("source_data/intercommunalites_rurales_urbaines_region_ile_de_france.geojson") |>
+  st_transform(crs = 2154)
 
 # Slightly moves overlapping columns apart without changing their values.
 # This is useful when multiple stations share identical or very close coordinates.
@@ -595,12 +598,12 @@ separate_columns <- function(xy, min_dist, iter = 300) {
 #   df          : Data frame containing station coordinates and SFPC scores.
 #   sfpc_col    : SFPC component to visualize (e.g. SFPC1, SFPC2, SFPC3).
 #   day_filter  : Optional filter to select a specific day category.
-#   departments : Spatial polygons representing the departmental boundaries.
+#   intertown   : Spatial polygons representing the intertown boundaries.
 #   names_df    : Data frame containing station connection names.
 #   radius      : Radius of the cylinders, expressed in meters.
 #   relief      : Controls the vertical exaggeration of the 3D visualization.
 make_idf_pile_map <- function(df, sfpc_col = "SFPC1", day_filter = NULL,
-                              departments = idf,
+                              intertown = intertown_sf,
                               names_df = hourly_joined_df,
                               radius = 600,
                               relief = 0.6) {
@@ -649,9 +652,9 @@ make_idf_pile_map <- function(df, sfpc_col = "SFPC1", day_filter = NULL,
 
   xy <- separate_columns(xy, 2.1 * radius)
 
-  # Creates the grey map background by merging departmental polygons
+  # Creates the grey map background by merging "intertown" polygons
   # and triangulating their geometry for 3D rendering.
-  polys <- st_cast(st_cast(st_union(departments), "MULTIPOLYGON"), "POLYGON")
+  polys <- st_cast(st_cast(st_union(intertown), "MULTIPOLYGON"), "POLYGON")
   p <- plot_ly()
 
   for (poly in polys) {
@@ -665,8 +668,8 @@ make_idf_pile_map <- function(df, sfpc_col = "SFPC1", day_filter = NULL,
                    hoverinfo = "skip", inherit = FALSE)
   }
 
-  # Draws the departmental boundaries as grey lines on the map.
-  for (g in st_geometry(departments)) {
+  # Draws the intertown boundaries as grey lines on the map.
+  for (g in st_geometry(intertown)) {
     cc <- st_coordinates(g)
 
     for (ring in split(seq_len(nrow(cc)),
@@ -714,7 +717,7 @@ make_idf_pile_map <- function(df, sfpc_col = "SFPC1", day_filter = NULL,
   }
 
   # Computes the geographical bounding box to adjust the map proportions.
-  bb <- st_bbox(departments)
+  bb <- st_bbox(intertown)
   dx <- bb[["xmax"]] - bb[["xmin"]]
   dy <- bb[["ymax"]] - bb[["ymin"]]
   off <- list(visible = FALSE)
@@ -742,11 +745,13 @@ make_idf_pile_map(df_sfpc_meta, sfpc_col = "SFPC3")
 
 ## SFPC Interpretation
 
+Because the data are clr-transformed hourly distributions, higher positive scores indicate greater relative weight compared to the station's average, while negative scores indicate greater relative weight.
+
 ### First Component (SFPC1)
 
-Morning/Periphery vs. Evening/Center/Holidays Temporal profile: Negative in the morning (5:00–10:00) and positive later in the day, peaking at 22:00. Because the data are clr-transformed hourly distributions, higher positive scores indicate greater relative weight in evening/night hours compared to the station's average, while negative scores indicate greater relative weight in the morning.
+Morning/Periphery vs. Evening/Center/Holidays Temporal profile: Negative in the morning (5:00–10:00) and positive later in the day, peaking at 22:00.
 
-Space and day type: More positive in Paris and on holidays/non-working days, and more negative in the periphery and on weekdays.
+Space and day type: Scores are more positive in Paris and on holidays/non-working days, and more negative in the periphery and on weekdays.
 
 **Possible interpretation**: Captures the contrast between morning commuter outflow from outer/residential areas (stronger on weekdays and in peripheral zones) and evening/leisure activity in the urban core (stronger in Paris and on holidays, peaking around 22:00).
 
@@ -756,9 +761,12 @@ Commuter Bimodality and Evening Peaks Temporal profile: Multi-phase pattern: neg
 
 Space, day type, and stations: More positive on weekdays and negative on holidays. mixed values elsewhere on the map.
 
+**Possible interpretation**: Captures the contrast between pendular use of transport (stronger on weekdays and in residential and working area) and other purposes (stronger on weekends and holidays and in touristic places).
+
 ### Third Component (SFPC3)
 
 Outer Day Tails (Dawn/Evening) vs. Core Daytime Hours Temporal profile: Positive at 5:00–6:00, negative through much of the day, and positive again from 19:00 to 22:00, with little change between weekdays and holidays.
 
 Space and stations: Strongly negative at outer/regional/branch or terminus stations such as Le Plessis-Chenet, Chars, Provins, Boutigny, Villabé, Auvers-sur-Oise, Gazeran.
 
+**Possible interpretation**: Compensates the mean curve, a positive score captures a more evenly used station over the studies time interval, while a negative score accentuates the mean dynamics.
