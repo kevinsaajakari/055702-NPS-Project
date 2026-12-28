@@ -1,0 +1,234 @@
+---
+title: "Integration of Geographical Data"
+author: "Alessandro Cavalieri"
+date: "2026-12-03"
+output:
+  html_document:
+    toc: true
+    toc_float: true
+    number_sections: true
+editor_options: 
+  markdown: 
+    wrap: 72
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+# Introduction
+
+This notebook integrates geographical coordinates into our cleaned
+project dataset.
+
+**Source:** *Référentiel des arrêts : Zones de correspondance*
+(Île-de-France Mobilités) --
+<https://data.iledefrance-mobilites.fr/explore/dataset/zones-de-correspondance/table/?disjunctive.zdctype>
+
+**Workflow**
+
+1.  Load the libraries and the two datasets.
+2.  Apply the transformations that belong to the preprocessing step
+    (station names, Orly fix, `station_id` parsing).
+3.  List the stations that have several `station_id`s for the same
+    `connection_id`.
+4.  Convert the ZdC coordinates to standard latitude / longitude.
+5.  Join the two datasets on `connection_id`, check the result, and save
+    it.
+
+# Setup
+
+## Libraries
+
+```{r libraries}
+library(dplyr)
+library(sf)
+library(ggplot2)
+library(tidyr)
+```
+
+## Load datasets
+
+```{r load-data}
+# Référentiel des arrêts : Zones de correspondance (ZdC) dataset
+ZdC_data <- read.csv(
+  "https://data.iledefrance-mobilites.fr/api/explore/v2.1/catalog/datasets/zones-de-correspondance/exports/csv?lang=fr&timezone=Europe%2FBerlin&use_labels=true&delimiter=%3B",
+  sep = ";"
+)
+
+# Cleaned project dataset from the previous preprocessing step
+data <- read.csv("./processed_data/cleaned_data.csv")
+```
+
+# Transformations to move to the preprocessing step
+
+The transformations in this section apply to our own dataset only (not
+to the ZdC data) and do not depend on the rest of this notebook, so they
+should be moved into the preprocessing step. They are kept here for now
+and run first, so that all later sections work on the already-fixed
+data.
+
+| \# | Transformation | Reason |
+|----|----|----|
+| 1 | Uppercase `station_name` | Consistent station names |
+| 2 | Fix the `connection_id` of Aéroport d'Orly | It is 0 in our data; the correct id comes from the ZdC data |
+| 3 | Split `station_id` into `operator_code`, `network_code`, `stop_code` | Structured identifier fields |
+
+## Station name and connection id fixes
+
+```{r station-name-fixes}
+# Uppercase all the station names
+data$station_name <- toupper(data$station_name)
+
+# Aéroport d'Orly has connection_id = 0 in our dataset
+data[data$station_name == "AÉROPORT D'ORLY", ]$connection_id
+
+# Set it to the id present in the ZdC data
+data$connection_id[
+  data$connection_id == 0 &
+    data$station_name == "AÉROPORT D'ORLY"
+] <- ZdC_data[ZdC_data$ZdCName == "Aéroport d’Orly (Terminaux 1-2-3)", ]$ZdCId
+```
+
+## Parsing `station_id`
+
+The `station_id` field is split into its three components: operator,
+network and stop code.
+
+```{r parse-station-id}
+data <- data %>%
+  separate(
+    station_id,
+    into = c("operator_code", "network_code", "stop_code"),
+    sep = "_",
+    remove = FALSE
+  ) %>%
+  mutate(
+    operator_code = factor(operator_code),
+    network_code = factor(network_code),
+    stop_code = factor(stop_code)
+  )
+```
+
+# Stations with several `station_id`s
+
+Stations (identified by `connection_id`) that appear in our dataset
+under more than one `station_id`. This is a read-only check: it does not
+modify `data`.
+
+```{r multiple-station-ids}
+multi_id_stations <- data %>%
+  group_by(connection_id) %>%
+  summarise(
+    station_names = paste(sort(unique(station_name)), collapse = ", "),
+    n_station_ids = n_distinct(station_id),
+    station_ids = paste(sort(unique(station_id)), collapse = ", "),
+    .groups = "drop"
+  ) %>%
+  filter(n_station_ids > 1) %>%
+  arrange(station_names)
+
+print(as.data.frame(multi_id_stations), row.names = FALSE)
+```
+
+# Transformations on the ZdC dataset
+
+## Coordinates conversion
+
+Coordinates are converted from the Lambert conformal conic projection
+(EPSG:2154) to standard longitude / latitude (EPSG:4326).
+
+```{r convert-coordinates}
+coords <- ZdC_data |>
+  st_as_sf(coords = c("ZdCXEpsg2154", "ZdCYEpsg2154"), crs = 2154) |>
+  st_transform(crs = 4326) |>
+  st_coordinates()
+
+ZdC_data$longitude <- coords[, 1]
+ZdC_data$latitude  <- coords[, 2]
+```
+
+# Joining the datasets
+
+## Left join on `connection_id`
+
+Each row of our dataset is matched with one ZdC record (`many-to-one`).
+
+```{r join-datasets}
+data_joined <- data %>%
+  left_join(
+    ZdC_data,
+    by = c("connection_id" = "ZdCId"),
+    relationship = "many-to-one",
+    suffix = c("", "_zdc")
+  )
+```
+
+## Join successes and failures
+
+The check is done on a single day category and time slot, so that each
+station counts once per ID.
+
+```{r join-check}
+data_joined %>%
+  filter(
+    day_cat == first(day_cat),
+    time_slot == first(time_slot)
+  ) %>%
+  summarise(
+    total = n(),
+    successes = sum(!is.na(longitude)),
+    failures = sum(is.na(longitude))
+  )
+
+failed <- data_joined %>%
+  filter(is.na(longitude))
+
+unique(failed$station_name)
+unique(failed$connection_id)
+```
+
+All rows have been joined: the data has been successfully integrated.
+
+## Dropping unneeded fields
+
+```{r drop-fields}
+data_joined <- data_joined[, !names(data_joined) %in% c(
+  "ZdCVersion", "ZdCCreated", "ZdCChanged",
+  "ZdCName", "ZdCXEpsg2154", "ZdCYEpsg2154"
+)]
+```
+
+# Output
+
+## Save the joined dataset
+
+```{r save-data}
+write.csv(
+  data_joined,
+  "processed_data/data_cleaned_with_coordinates.csv",
+  row.names = FALSE
+)
+```
+
+# Map
+
+```{r}
+
+bg <- read_sf("source_data/intercommunalites_rurales_urbaines_region_ile_de_france.geojson")
+
+coords2 <- data_joined |> 
+  filter(day_cat == "WD") |>
+  select(mean_daily_entries, longitude, latitude) |>
+  unique()
+
+ggplot() +
+  geom_sf(data = bg, fill = NA) +
+#  geom_sf_label(data = bg, mapping = aes(label = nom), size = 2)
+  geom_point(data = coords2, mapping = aes(x = longitude, y = latitude, color = mean_daily_entries)) +
+  scale_color_viridis_c(trans = "log") +
+  coord_sf() +
+  theme_void() +
+  ggtitle("Working day")
+  
+```

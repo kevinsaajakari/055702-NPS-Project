@@ -3,27 +3,328 @@ title: "preprocessing"
 output: html_document
 ---
 
-# Loading
-
-Loading useful packages
+### Loading packages
 
 ```{r}
 library(tidyverse)
 library(ggplot2)
+library(ggforce)
 library(compositions)
+library(sf)
 ```
+
+### File reading and writing
+
+Paths specification
+
+```{r}
+path_source = "source_data"
+path_processed = "processed_data"
+```
+
+File reading and writing function
+
+```{r}
+load_csv <- function(file_name, sep = ";") read.csv(paste(path_source, file_name, sep = "/"), sep = sep)
+
+save_csv <- function(data, file_name) write.csv(data, paste(path_processed, file_name, sep = "/"), row.names = FALSE)
+
+save_object <- function(data, file_name) save(data, file = paste(path_processed, file_name, sep = "/"))
+
+load_object <- function(file_name) load(paste(path_processed, file_name, sep = "/"))
+```
+
+# Coordinates Dataset
+
+Each station belongs to a pool of stations at the same location, namely a *connection*. Most of the time, there is one station per connection. Coordinates are associated to connections.
+
+## Loading
+
+```{r}
+connection_df <- load_csv("zones-de-correspondance.csv")
+
+head(connection_df)
+```
+
+## Column selection and translation
+
+Removing useless columns and translating others
+
+```{r}
+connection_df <- connection_df |>
+  select(
+    connection_id = ZdCId, 
+    connection_name = ZdCName, 
+    ZdCXEpsg2154,
+    ZdCYEpsg2154,
+    town = ZdCTown,
+    postal_code = ZdCPostalRegion,
+    type = ZdCType
+)
+```
+
+Translating coordinates
+
+```{r}
+connection_df <- connection_df |> cbind(
+  connection_df |>
+    st_as_sf(coords = c("ZdCXEpsg2154", "ZdCYEpsg2154"), crs = 2154) |>
+    st_transform(crs = 4326) |>
+    st_coordinates()
+) |> 
+  select(!c(ZdCXEpsg2154, ZdCYEpsg2154))
+
+head(connection_df)
+```
+
+## Visualise
+
+### Loading background
+
+Background is composed of inter-municipality boundaries, which is a good compromise between precision (which departments lack) and size (which towns lack).
+
+```{r}
+bg <- read_sf("source_data/intercommunalites_rurales_urbaines_region_ile_de_france.geojson")
+```
+
+### Map of stations
+
+```{r}
+ggplot() +
+  geom_sf(data = bg, fill = NA) +
+  geom_point(data = connection_df, mapping = aes(x = X, y = Y)) +
+  coord_sf() +
+  theme_void() +
+  ggtitle("Train and metro stations managed by Île-de-France Mobilités")
+```
+
+Not all of them will be used, we will remove many of them later.
+
+# Total Daily Counts (TDC) Dataset
+
+## Loading
+
+Loading counts data
+
+```{r}
+tdc_df <- load_csv("validations-reseau-ferre-nombre-validations-par-jour-2eme-trimestre.csv")
+colnames(tdc_df)
+```
+
+## Column selection and translation
+
+```{r}
+tdc_df <- tdc_df |> group_by(
+  across(c(
+    -NB_VALD, 
+    -CATEGORIE_TITRE
+  ))) |> summarise(
+    validation_number = sum(NB_VALD)
+  ) |> ungroup() |> mutate(
+  station_id = paste(
+    CODE_STIF_TRNS, 
+    CODE_STIF_RES, 
+    CODE_STIF_ARRET, 
+    sep = "_")
+) |> rename(
+  day = JOUR,
+  connection_id = ID_ZDC,
+  station_name = LIBELLE_ARRET,
+  transporter_id = CODE_STIF_TRNS,
+  network_id = CODE_STIF_RES,
+  stop_id = CODE_STIF_ARRET
+) |>
+  mutate(network_id = as.numeric(network_id))
+
+head(tdc_df)
+```
+
+## Removing wrong data
+
+### Remove unknown stations
+
+```{r}
+tdc_df <- tdc_df |> filter_out(station_name == "Inconnu")
+```
+
+### Checking NA connections
+
+```{r}
+tdc_df |> filter(is.na(connection_id)) 
+```
+
+It is the Orly Airport, we give it the right ID from the coordinates dataset.
+
+```{r}
+
+orly_id <- connection_df |>
+  filter(connection_name == "Aéroport d’Orly (Terminaux 1-2-3)") |>
+  pull(connection_id) |>
+  drop()
+
+tdc_df <- tdc_df |> mutate(
+  connection_id = if_else(is.na(connection_id), orly_id, connection_id)
+)
+```
+
+## Adding Day Category
+
+### Loading additional data
+
+#### School holidays dataset
+
+Filtering by the school vacation zone of the region (Zone C for Île de France). The starting day is the first day of the school holiday period. The ending day is the first day out of the school holiday period.
+
+```{r}
+first_day <- tdc_df |> pull(day) |> min()
+last_day <- tdc_df |> pull(day) |> max()
+
+school_holidays_df <- load_csv("fr-en-calendrier-scolaire.csv") |> 
+  filter(Zones == "Zone C" & Population != "Enseignants") |>
+  distinct(
+    starting_day = Date.de.début,
+    ending_day = Date.de.fin,
+    Description
+  ) |>
+  mutate(
+    starting_day = substr(starting_day, 1, 10),
+    ending_day = substr(ending_day, 1, 10)
+  ) |>
+  filter_out(ending_day <= first_day | starting_day > last_day)
+
+school_holidays_df
+
+is_in_school_holidays <- function(days) sapply(days, function(day) any(school_holidays_df$starting_day <= day & day < school_holidays_df$ending_day))
+```
+
+#### Bank holidays dataset
+
+```{r}
+public_holiday_df <- load_csv("jours_feries_metropole.csv", sep = ",") |>
+  select(
+    date,
+    nom_jour_ferie
+  ) |>
+  filter(date >= first_day & date <= last_day)
+
+public_holiday_df
+```
+
+### Computing column
+
+```{r}
+day_categories_df <- tdc_df |> 
+  distinct(day) |>
+  mutate(
+    day_cat = case_when(
+      wday(day) == 1 | day %in% public_holiday_df$date ~ "SUPH",
+      wday(day) == 7 & is_in_school_holidays(day) ~ "SASH",
+      wday(day) == 7 ~ "SA",
+      is_in_school_holidays(day) ~ "WDSH",
+      TRUE ~ "WD"
+    )
+  )
+  
+
+tdc_df <- tdc_df |> left_join(day_categories_df)
+```
+
+Is there any row with no attributed day category?
+
+```{r}
+tdc_df |> pull(day_cat) |> is.na() |> any()
+```
+
+How many days for each day category?
+
+```{r}
+day_categories_df |> count(day_cat)
+```
+
+## Computing Mean
+
+```{r}
+tdc_df <- tdc_df |>
+  group_by(across(c(
+    -day, 
+    -validation_number
+  ))) |>
+  summarise(mean_daily_entries = mean(validation_number)) |>
+  ungroup()
+```
+
+## Creating station dataset
+
+Fixing problem with confused "Saint-Fargeau" train and metro station
+
+```{r}
+tdc_df <- tdc_df |> mutate(connection_id = if_else(
+  station_id  == "100_110_764",
+  71860,
+  connection_id
+))
+```
+
+```{r}
+station_df <- tdc_df |> 
+  distinct(
+    transporter_id,
+    network_id,
+    stop_id,
+    connection_id,
+    station_name,
+    station_id
+  )
+```
+
+Removing redundant information
+
+```{r}
+tdc_df <- tdc_df |>
+  select(station_id, day_cat, mean_daily_entries)
+```
+
+## Updating coordinates dataset
+
+Removing connections for which we have no information
+
+```{r}
+connection_df <- connection_df |> semi_join(station_df)
+```
+
+## Visualise
+
+```{r}
+day_mean_WD <- tdc_df |>
+  filter(day_cat == "WD") |>
+  left_join(station_df |> select(station_id, connection_id)) |>
+  left_join(connection_df |> select(connection_id, X, Y)) |>
+  unique()
+
+ggplot() +
+  geom_sf(data = bg, fill = NA) +
+  geom_point(data = day_mean_WD, mapping = aes(x = X, y = Y, color = mean_daily_entries)) +
+  scale_color_viridis_c(trans = "log", label = function(x) sprintf("%.0f", x)) +
+  coord_sf() +
+  theme_void() +
+  ggtitle("Mean number of entering users per day during working days")
+```
+
+# Hourly Distributions Dataset
+
+## Loading
 
 Loading raw data
 
 ```{r}
-raw_data <- read.csv("validations-reseau-ferre-profils-horaires-par-jour-type-2eme-trimestre.csv", sep = ";")
-colnames(raw_data)
+hour_dist_df <- load_csv("validations-reseau-ferre-profils-horaires-par-jour-type-2eme-trimestre.csv")
+colnames(hour_dist_df)
 ```
 
-# Recovering altered data
+## Recovering altered data
 
 ```{r}
-raw_data <- raw_data %>% mutate(
+hour_dist_df <- hour_dist_df |> mutate(
   ID_ZDC = if_else((
     CODE_STIF_ARRET == "ND" & 
       CAT_JOUR == "SAVS" & 
@@ -60,35 +361,32 @@ raw_data <- raw_data %>% mutate(
 )
 ```
 
-# Column selection and translation
+## Column selection and translation
 
 Selecting appropriate columns and translating them
 
 ```{r}
-data <- raw_data %>% mutate(
+hour_dist_df <- hour_dist_df |> mutate(
   station_id = paste(
     CODE_STIF_TRNS, 
     CODE_STIF_RES, 
     CODE_STIF_ARRET, 
     sep = "_")
-) %>% select(
-  station_id,
-  ID_ZDC,
-  LIBELLE_ARRET,
-  CAT_JOUR,
-  TRNC_HORR_60,
-  Pourcentage_validations
-) %>% rename(
+) |> rename(
   connection_id = ID_ZDC,
   station_name = LIBELLE_ARRET,
   day_cat = CAT_JOUR,
   time_slot = TRNC_HORR_60,
-  percentage_entering = Pourcentage_validations
-)
+  percentage_entering = Pourcentage_validations,
+  transporter_id = CODE_STIF_TRNS,
+  network_id = CODE_STIF_RES,
+  stop_id = CODE_STIF_ARRET
+) |>
+  mutate(network_id = as.numeric(network_id))
 
-head(data)
+head(hour_dist_df)
 
-unique(data %>% pull(time_slot))
+unique(hour_dist_df |> pull(time_slot))
 ```
 
 Transforming time slots into start time points
@@ -121,7 +419,7 @@ ts_to_stp <- c(
   "23H-0H"= 23
 )
 
-data <- data %>% mutate(
+hour_dist_df <- hour_dist_df |> mutate(
   time_slot = ts_to_stp[time_slot]
 )
 ```
@@ -147,211 +445,485 @@ translate_day_cat <- c(
   "DIJFP" = "SUPH"
 )
 
-data <- data %>% mutate(
+hour_dist_df <- hour_dist_df |> mutate(
   day_cat = translate_day_cat[day_cat]
 )
 ```
 
-# Removing wrong data
+## Removing wrong data
 
-## Removing non-defined data
+### Removing non-defined data
 
 Removing unknown stations
 
 ```{r}
-data <- data %>% filter(station_name != "Inconnu")
+hour_dist_df <- hour_dist_df |> filter_out(station_name == "Inconnu")
 ```
 
-Checking `connection_id`
+Inspecting non-defined connections
 
 ```{r}
-any(is.na(data$connection_id))
+hour_dist_df |> filter(is.na(connection_id))
 ```
 
-There are non-defined connections, let's inspect them
+It is again the Orly Airport, we correct the data
 
 ```{r}
-data %>% filter(is.na(connection_id))
+hour_dist_df <- hour_dist_df |> mutate(
+  connection_id = if_else(is.na(connection_id), orly_id, connection_id)
+)
 ```
-
-It is normal since there are no connection zone in the Orly Airport, we will handle it later.
 
 Checking that there is only one `station_name` per `station_id`
 
 ```{r}
-data %>% select(station_id, station_name) %>% group_by(station_id) %>% distinct(station_name) %>% count() %>% filter(n != 1)
+hour_dist_df |> select(station_id, station_name) |> group_by(station_id) |> distinct(station_name) |> count() |> filter(n != 1)
 ```
 
 Checking `day_cat`
 
 ```{r}
-unique(data$day_cat)
+unique(hour_dist_df$day_cat)
 ```
 
 Checking `time_slot`
 
 ```{r}
-data %>% filter(is.na(time_slot))
+hour_dist_df |> filter(is.na(time_slot))
 ```
 
 The corresponding percentage is null, they do not carry information so we discard them
 
 ```{r}
-data <- data %>% filter(!is.na(time_slot))
+hour_dist_df <- hour_dist_df |> filter_out(is.na(time_slot))
 ```
 
 Inspecting `percentage_entering`
 
 ```{r}
-data %>% filter(is.na(percentage_entering) | percentage_entering < 0 & percentage_entering > 100)
+hour_dist_df |> filter(is.na(percentage_entering) | percentage_entering < 0 & percentage_entering > 100)
 ```
 
 Checking that all day types exists for each station
 
 ```{r}
-data %>% select(station_id, day_cat) %>% distinct() %>% group_by(station_id) %>% count() %>% ggplot(data = ., aes(n)) + geom_bar()
+hour_dist_df |> distinct(station_id, day_cat) |> group_by(station_id) |> count() |> ggplot(aes(n)) + geom_bar()
 ```
 
-## Removing inconsistent data
+### Removing inconsistent data
 
 Checking that all distributions sum up to 100%
 
 ```{r}
-data %>% group_by(station_id, day_cat) %>% summarise(tot = sum(percentage_entering)) %>% ggplot(data = ., aes(tot)) + geom_bar()
+hour_dist_df |> group_by(station_id, day_cat) |> summarise(tot = sum(percentage_entering)) |> ggplot(aes(tot)) + geom_bar()
 ```
 
 There is some inconsistency (probably associated to number rounding), we will correct it later. Checking if all points exists
 
 ```{r}
-data %>% group_by(station_id, day_cat) %>% count() %>% ggplot(data = ., aes(n)) + geom_bar()
+hour_dist_df |> group_by(station_id, day_cat) |> count() |> ggplot(aes(n)) + geom_bar()
 ```
 
 Checking which time point is mostly missing
 
 ```{r}
-ggplot(data, aes(time_slot)) + geom_bar()
+ggplot(hour_dist_df, aes(time_slot)) + geom_bar()
 ```
 
 Given that every distributions sums up to approximately 100%, we can add missing points by giving them a zero value.
 
 ```{r}
-data <- data %>% complete(
+hour_dist_df <- hour_dist_df |> complete(
   time_slot, 
   day_cat, 
   nesting(station_id, 
           connection_id, 
-          station_name
+          station_name,
+          transporter_id,
+          network_id,
+          stop_id
   ), 
   fill = list(percentage_entering = 0.)
 )
 ```
 
-Checking normalisation
+### Checking compatibility
 
 ```{r}
-data %>% group_by(station_id, day_cat) %>% summarise(tot = sum(percentage_entering)) %>% ggplot(data = ., aes(tot)) + geom_bar()
+stations_from_dist_df <- hour_dist_df |> 
+  distinct(
+    station_id,
+    connection_id,
+    station_name,
+    transporter_id,
+    network_id,
+    stop_id
+  )
+
+anti_join(station_df, stations_from_dist_df)
 ```
 
-We renormalise it
+All stations from `station_df` exists in `stations_from_dist_df`.
 
 ```{r}
-data_with_zeros <- data %>%
-  group_by(station_id, day_cat) %>%
-  mutate(percentage_entering = 100 * percentage_entering / sum(percentage_entering)) %>%
+anti_join(stations_from_dist_df, station_df)
+```
+
+Both sources agree
+
+### Removing zero values
+
+```{r}
+hour_dist_df |> group_by(time_slot) |> summarize(zero_freq = mean(percentage_entering  == 0)) |> plot()
+abline(v = 4.5)
+abline(v = 22.5)
+```
+
+Keep the daytime interval [5:00, 23:00[ and renormalising
+
+```{r}
+hour_dist_daytime_df <- hour_dist_df |> 
+  filter(time_slot <=22 & time_slot >= 5) |> 
+  group_by(station_id, day_cat) |> 
+  mutate(
+    percentage_entering = 100 * percentage_entering / sum(percentage_entering)
+  ) |> 
   ungroup()
 ```
 
-Checking zero values
+Checking distributions with more than one zero. We also want to remove stations with too much variation between hours. In a framework of users entering stations when they want, too few trains means that users have to adapt to it and there is a lot of variation between hours.
 
 ```{r}
-data %>% filter(percentage_entering == 0) %>% ggplot(data = ., aes(day_cat)) + geom_bar()
+diag_curves_df <- hour_dist_daytime_df |>
+  group_by(station_id, day_cat, station_name) |>
+  summarise(
+    nb_zeros = sum(percentage_entering == 0),
+    var = sum(abs(diff(percentage_entering)))
+  ) |>
+  ungroup()
+
+diag_curves_df |> pull(var) |> hist(breaks = 30)
+abline(v = 75)
 ```
 
 ```{r}
-data %>% group_by(time_slot) %>% summarize(zero_freq = mean(percentage_entering  == 0)) %>% plot()
+bad_curves_df <- diag_curves_df |>
+  filter(var >= 75 | nb_zeros > 1 | station_id == "800_852_325")
+
+bad_stations_df <- bad_curves_df |>
+  group_by(station_id) |>
+  summarise(tot_0 = sum(nb_zeros)) |>
+  left_join(station_df) |>
+  left_join(connection_df |> select(connection_id, X, Y)) |>
+  unique()
+
+head(bad_stations_df)
 ```
 
-There is no clear cut-off, we transform all zero values in near-zero values
+Plot stations
 
 ```{r}
-data_no_zeros <- data %>% mutate(percentage_entering = ifelse(percentage_entering == 0, 0.01, percentage_entering))
+ggplot() +
+  geom_sf(data = bg, fill = NA) +
+  geom_point(data = bad_stations_df, mapping = aes(x = X, y = Y, color = tot_0)) +
+  scale_color_viridis_c(trans = "log", label = function(x) sprintf("%.0f", x)) +
+#  geom_label_repel(data = bad_stations_df, aes(x = X, y = Y, label = station_name), size = 2) +
+  coord_sf() +
+  geom_circle(aes(x0 = 2.348484, y0 = 48.85835, r = .15), color = "red" ) +
+  theme_void() +
+  ggtitle("Stations with more than one zero between 5:00\nand 23:00 in at least one of their distributions\nor with large variations between hours")
 ```
 
-We check normalization
+We remove automatically all curves of stations outside of the circle.
 
 ```{r}
-data_no_zeros %>% group_by(station_id, day_cat) %>% summarise(tot = sum(percentage_entering)) %>% ggplot(aes(tot)) + geom_bar()
+bad_stations_df <- bad_stations_df |> mutate(distance_from_center = sqrt((X - 2.348484)^2 + (Y - 48.85835)^2))
+
+stations_remove <- bad_stations_df |> filter(distance_from_center > .15)
+
+stations_to_check <- bad_stations_df |> filter(distance_from_center <= .15)
+```
+
+Helper function to plot all distributions (zero values have round dots)
+
+```{r}
+see_zeros <- function(sid, dcat, sname) {
+  with(
+    hour_dist_daytime_df |> 
+      filter(station_id == sid & day_cat == dcat) |> 
+      select(time_slot, percentage_entering), 
+    plot(
+      time_slot, 
+      percentage_entering, 
+      pch = as.integer(percentage_entering == 0)),
+  )
+  title(paste(sname, dcat))
+}
+
+inspect_distributions <- function(df){
+  for (i in 1:nrow(df)){
+    dist <- df[i,]
+    see_zeros(dist$station_id, dist$day_cat, dist$station_name)
+  }
+}
 ```
 
 ```{r}
-data_no_zeros %>% group_by(station_id, day_cat) %>% summarise(error = (sum(percentage_entering)-100)/0.01)
+curves_to_check <- bad_curves_df |> right_join(stations_to_check)
+
+inspect_distributions(curves_to_check)
 ```
 
-We renormalise it
+Selecting curves to remove
 
 ```{r}
-data_no_zeros <- data_no_zeros %>%
-  group_by(station_id, day_cat) %>%
-  mutate(percentage_entering = 100 * percentage_entering / sum(percentage_entering)) %>%
+indices_to_remove <- c(1, 2, 3, 4, 5, 6, 8, 11, 12, 13, 14, 15)
+
+curves_to_remove <- bad_curves_df |> 
+  semi_join(curves_to_check[indices_to_remove, ]) |>
+  full_join(bad_curves_df |> semi_join(stations_remove))
+```
+
+Removing bad curves from the dataset
+
+```{r}
+hour_dist_daytime_df <- hour_dist_daytime_df |>
+  anti_join(curves_to_remove)
+
+tdc_df <- tdc_df |>
+  anti_join(curves_to_remove)
+```
+
+Some stations are completely removed (all day categories are removed), we remove them from the dataset
+
+```{r}
+stations_to_remove <- curves_to_remove |>
+  group_by(station_id, station_name) |>
+  summarise(nb_day_cat = n()) |>
+  filter(nb_day_cat >= 5)
+
+stations_to_remove
+
+station_df <- station_df |> 
+  anti_join(stations_to_remove)
+
+connection_df <- connection_df |> 
+  semi_join(station_df)
+```
+
+#### Replacing remaining zeros
+
+What percentage of remaining values are zeros?
+
+```{r}
+mean(hour_dist_daytime_df |> pull(percentage_entering) == 0) * 100
+```
+
+According to [this article](https://www.sciencedirect.com/science/article/pii/S0169743921000162), the best method is to replace them by $0.65\times \varepsilon$ with $\varepsilon$ the resolution of measure, namely 0.01% in our dataset.
+
+```{r}
+hour_dist_daytime_df <- hour_dist_daytime_df |> mutate(percentage_entering_clr = ifelse(percentage_entering == 0, 0.65 * 0.01, percentage_entering))
+```
+
+We renormalise
+
+```{r}
+hour_dist_daytime_df <- hour_dist_daytime_df |>
+  group_by(station_id, day_cat) |>
+  mutate(percentage_entering_clr = 100 * percentage_entering_clr / sum(percentage_entering)) |>
   ungroup()
 ```
 
-# Creating useful data containers
-
-3D array with rows as stations, columns as day types and cells (or depth) as the hourly distribution
+### Applying log transform
 
 ```{r}
-array_3d <- data_with_zeros %>% select(
-  station_id, 
-  day_cat, 
-  time_slot,
-  percentage_entering
-) %>% pivot_wider(
-  names_from = day_cat, 
-  values_from = percentage_entering
-) %>% {split(.[setdiff(names(.), "time_slot")], .$time_slot)} %>% 
-  map(~ .x %>% 
-        column_to_rownames('station_id') %>% 
-        as.matrix) %>% 
-  simplify2array
+hour_dist_daytime_df <- hour_dist_daytime_df |>
+  group_by(station_id, day_cat) |>
+  mutate(percentage_entering_clr = as.vector(clr(percentage_entering_clr))) |>
+  ungroup()
 ```
 
-3D array with Centred Log Ratio Transformation applied
+## Removing redundant information
 
 ```{r}
-array_3d_no_zeros <- data_no_zeros %>% select(
-  station_id, 
-  day_cat, 
-  time_slot,
-  percentage_entering
-) %>% pivot_wider(
-  names_from = day_cat, 
-  values_from = percentage_entering
-) %>% {split(.[setdiff(names(.), "time_slot")], .$time_slot)} %>% 
-  map(~ .x %>% 
-        column_to_rownames('station_id') %>% 
-        as.matrix) %>% 
-  simplify2array
-array_3d_clr <- aperm(apply(array_3d_no_zeros, c(1, 2), clr), c(2, 3, 1))
+hour_dist_daytime_df <- hour_dist_daytime_df |>
+  select(
+    station_id,
+    day_cat,
+    time_slot,
+    percentage_entering,
+    percentage_entering_clr
+  )
+
+head(hour_dist_daytime_df)
 ```
 
-Tibble with station information
+# Lines Dataset
+
+Adding two datasets:
+
+- Dataset of lines `line_df`
+
+- Dataset saying which lines stops in which stations `lines_in_stations`
 
 ```{r}
-stations <- data %>% select(
-  station_id, 
-  connection_id, 
-  station_name
-) %>% distinct()
+lines_connections_df <- load_csv("emplacement-des-gares-idf.csv") |>
+  filter(idf == 1) |>
+  select(
+    connection_id = id_ref_ZdC,
+    line_id = idrefligc,
+    line_name = res_com,
+    mode,
+    line_index = indice_lig
+  ) |>
+  mutate(connection_id = if_else(connection_id == 71271, 492980, connection_id)) |> # replacing bad connection ID for "Pont de l'Alma"
+  semi_join(connection_df) |>
+  filter_out(line_name %in% c("METRO 18", "ORLYVAL", "CDGVAL") |
+               mode == "CABLE" |
+               substr(line_name, 1, 3) == "TER" |
+               (mode == "TRAMWAY" & !(line_index %in% c(11, 12, 14)))) |> # removing non covered lines
+  filter_out(
+    line_name == "RER C" &
+      connection_id %in% c(63404, 63352, 63594, 63454, 63523)
+  ) # removing stations where RER C no longer goes
+
+line_df <- lines_connections_df |> distinct(line_id, line_name, mode, line_index)
+
+lines_connections_df <- lines_connections_df |>
+  distinct(connection_id, line_id)
+```
+
+Adding missing RERs at connection Châtelet
+
+```{r}
+lines_connections_df <- lines_connections_df |>
+  rbind(data_frame(
+    connection_id = 71264,
+    line_id = c("C01742", "C01728", "C01743")
+  ))
+```
+
+Transforming connections in stations
+
+```{r}
+line_index_to_network <- c(
+  "A" = 801,
+  "B" = 802,
+  "C" = 803,
+  "D" = 804,
+  "E" = 805,
+  "R" = 804,
+  "P" = 850,
+  "N" = 852,
+  "11" = 764
+)
+line_index_to_network[c("L", "U", "12", "J")] <- 854
+line_index_to_network[c("H", "K")] <- 853
+
+station_attribution <- function(stations, mode, line_index) {
+  #message("Starting station_attribution with stations: ", paste(stations$station_id, collapse = " "), ", line: ", mode, " ", line_index)
+  if (mode == "TRAIN" & line_index == "V") { # Train V inherits RER C infrastructure as it used to be a branch of RER C
+    mode <- "RER"
+    line_index <- "C"
+  }
+  if (mode == "RER") {
+    #message("Found mode RER")
+    station <- stations |> filter(network_id == line_index_to_network[line_index])
+    if (nrow(station) == 1){
+      #message("Found station ", station$station_id)
+      return(station$station_id)
+    }
+    station <- stations |> filter(801 <= network_id & network_id <= 805)
+    if (nrow(station) == 1){
+      #message("Found station ", station$station_id)
+      return(station$station_id)
+    }
+    station <- stations |> filter((transporter_id %/% 100 == 8) & (network_id %/% 100 == 8))
+    if (nrow(station) == 1){
+      #message("Found station ", station$station_id)
+      return(station$station_id)
+    }
+  }
+  if (mode == "METRO") {
+    #message("Found mode METRO")
+    station <- stations |> filter(network_id == 110 & transporter_id == 100)
+    if (nrow(station) == 1){
+      #message("Found station ", station$station_id)
+      return(station$station_id)
+    }
+    station <- stations |> filter(xor(stop_id %in% c(44057, 1228), line_index != "14"))
+    if (nrow(station) == 1){
+      #message("Found station ", station$station_id)
+      return(station$station_id)
+    }
+  }
+  t_id <- ifelse(line_index == "11", 764, 800)
+  station <- stations |> filter(network_id == line_index_to_network[line_index] & transporter_id == t_id)
+  if (nrow(station) == 1){
+    #message("Found station ", station$station_id)
+    return(station$station_id)
+  }
+  return(NA)
+}
+
+connection_to_station <- function(c_id, l_id) {
+  stations <- station_df |> filter(connection_id %in% c_id)
+  if (nrow(stations) == 1)
+    return (stations$station_id)
+  attribution_df <- line_df |>
+    filter(line_id %in% l_id) |>
+    arrange(line_id) |>
+    rowwise() |>
+    mutate(station_id = station_attribution(stations, mode, line_index)) |>
+    ungroup()
+  # message("Lines ", paste(attribution_df$line_name, collapse = " "), " we respectively attributed to ", paste(attribution_df$station_id, collapse = " "))
+  return (attribution_df |>
+      pull(station_id)
+  )
+}
+
+lines_connections_df <- lines_connections_df |>
+  group_by(connection_id) |>
+  arrange(line_id) |>
+  mutate(station_id = connection_to_station(connection_id, line_id)) |>
+  ungroup()
+```
+
+Creating final dataset
+
+```{r}
+lines_in_stations <- lines_connections_df |>
+  distinct(line_id, station_id)
+```
+
+## Consistency check
+
+Every station has at least one line
+
+```{r}
+station_df |> anti_join(lines_in_stations)
 ```
 
 # Saving cleaned data for next steps
 
 ```{r}
-write.csv(data, "cleaned_data.csv", row.names = FALSE)
-write.csv(stations, "stations.csv", row.names = FALSE)
-save(array_3d, file = "array_3d.rda")
-save(array_3d_clr, file = "array_3d_clr.rda")
+save_csv(connection_df, "connections.csv")
+save_object(connection_df, "connection_df.rda")
+
+save_csv(station_df, "stations.csv")
+save_object(station_df, "station_df.rda")
+
+save_csv(tdc_df, "total_daily_counts.csv")
+save_object(tdc_df, "total_daily_counts_df.rda")
+
+save_csv(hour_dist_daytime_df, "hourly_distribution.csv")
+save_object(hour_dist_daytime_df, "hourly_distribution_df.rda")
+
+save_csv(line_df, "lines.csv")
+save_object(line_df, "line_df.rda")
+
+save_csv(lines_in_stations, "lines_in_stations.csv")
+save_object(lines_in_stations, "lines_in_stations.rda")
 ```
 
-To load data contained in `.rda` files, use for example `load("array_3d.rda")`. It will load `array_3d` in the environment.
+To load data contained in `.rda` files, use for example `load_object("connection_df.rda")`. It will load `connection_df` in the environment.
